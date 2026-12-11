@@ -1,0 +1,26 @@
+{
+  "apiVersion": "1.0",
+  "id": "custom.ambient-mixer",
+  "name": "离线白噪音混音台",
+  "version": "1.0.0",
+  "author": "Deck Pane",
+  "permissions": [],
+  "contributes": {
+    "cardTypes": [
+      {
+        "typeId": "ambient-mixer",
+        "title": "白噪音混音台",
+        "description": "纯离线 Web Audio 实时合成雨声、山风、壁炉、海浪、棕噪音与轻噪，支持多轨混音与预设配方",
+        "entry": "dist/index.html",
+        "defaultSize": { "width": 304, "height": 304 },
+        "configSchema": {
+          "masterVolume": {
+            "type": "number",
+            "title": "默认主音量（0-100）",
+            "default": 70
+          }
+        }
+      }
+    ]
+  }
+}

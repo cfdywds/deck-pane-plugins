@@ -17,6 +17,10 @@ index/.cache/
 !plugins/clipboard/dist/
 !plugins/monitor-pomodoro/dist/
 !plugins/pixel-buddy/dist/
+!plugins/custom.ambient-mixer/dist/
+!plugins/custom.clipboard-toolkit/dist/
+!plugins/custom.habit-heatmap/dist/
+!plugins/custom.world-clock-countdown/dist/
 !plugins/*/dist/*.html
 
 dist-release/

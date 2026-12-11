@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>离线白噪音混音台</title>
+  <style>
+    :root {
+      --td-card-bg: rgba(255, 255, 255, 0.66);
+      --td-text-primary: #0f172a;
+      --td-text-muted: #475569;
+      --td-item-bg: rgba(255, 255, 255, 0.56);
+      --td-accent: #2563eb;
+      --td-success: #0f766e;
+      --td-scrim-rgb: 15 23 42;
+    }
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: transparent;
+      color: var(--td-text-primary);
+      font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+      font-size: 12px;
+    }
+    .app {
+      height: 100%; display: flex; flex-direction: column; gap: 7px; min-height: 0;
+    }
+    .header {
+      display: flex; align-items: center; gap: 7px; flex-shrink: 0;
+    }
+    .play-btn {
+      height: 30px; padding: 0 11px; border-radius: 10px;
+      border: 1px solid var(--td-accent); background: var(--td-accent); color: #fff;
+      font-size: 11px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+      transition: transform 90ms ease, opacity 120ms ease;
+    }
+    .play-btn:hover { opacity: 0.92; }
+    .play-btn:active { transform: scale(0.96); }
+    .master-wrap {
+      flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px;
+    }
+    .master-head {
+      display: flex; justify-content: space-between; font-size: 10px; color: var(--td-text-muted);
+    }
+    .wave-canvas {
+      width: 52px; height: 24px; border-radius: 6px;
+      background: var(--td-item-bg);
+      border: 1px solid rgb(var(--td-scrim-rgb, 15 23 42) / 0.12);
+      flex-shrink: 0;
+    }
+    .presets {
+      display: flex; gap: 4px; flex-wrap: wrap; flex-shrink: 0;
+    }
+    .preset-pill {
+      padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 600;
+      border: 1px solid rgb(var(--td-scrim-rgb, 15 23 42) / 0.14);
+      background: var(--td-item-bg); color: var(--td-text-muted);
+      cursor: pointer; transition: border-color 120ms ease, background 120ms ease, color 120ms ease;
+    }
+    .preset-pill:hover { border-color: var(--td-accent); color: var(--td-text-primary); }
+    .preset-pill.active {
+      background: var(--td-accent); border-color: var(--td-accent); color: #fff;
+    }
+    .tracks {
+      flex: 1; min-height: 0; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 5px; padding-right: 2px;
+    }
+    .tracks::-webkit-scrollbar { width: 5px; }
+    .tracks::-webkit-scrollbar-thumb {
+      background: rgb(var(--td-scrim-rgb, 15 23 42) / 0.24); border-radius: 999px;
+    }
+    .track {
+      display: flex; align-items: center; gap: 7px;
+      padding: 6px 8px; border-radius: 10px;
+      background: var(--td-item-bg);
+      border: 1px solid rgb(var(--td-scrim-rgb, 15 23 42) / 0.12);
+    }
+    .track-icon { width: 18px; text-align: center; font-size: 13px; flex-shrink: 0; }
+    .track-name { width: 52px; font-size: 11px; font-weight: 600; flex-shrink: 0; }
+    input[type="range"] {
+      flex: 1; min-width: 0; accent-color: var(--td-accent); cursor: pointer; height: 4px;
+    }
+    .track-val {
+      width: 28px; text-align: right; font-size: 10px;
+      font-family: ui-monospace, Consolas, monospace; color: var(--td-text-muted);
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <button id="playBtn" type="button" class="play-btn">▶ 播放</button>
+      <div class="master-wrap">
+        <div class="master-head">
+          <span>主音量</span>
+          <span id="masterVal">70%</span>
+        </div>
+        <input id="masterSlider" type="range" min="0" max="100" value="70" />
+      </div>
+      <canvas id="waveCanvas" class="wave-canvas" width="52" height="24"></canvas>
+    </div>
+
+    <div id="presets" class="presets"></div>
+    <div id="tracks" class="tracks"></div>
+  </div>
+
+  <script>
+    // 离线白噪音混音台：纯 Web Audio API 实时合成，零外链音频
+    const PLUGIN_ID = "custom.ambient-mixer";
+    const TRACK_DEFS = [
+      { id: "rain", icon: "🌧", name: "细雨" },
+      { id: "wind", icon: "🍃", name: "山风" },
+      { id: "fire", icon: "🔥", name: "壁炉" },
+      { id: "wave", icon: "🌊", name: "海浪" },
+      { id: "brown", icon: "🎧", name: "棕噪音" },
+      { id: "cafe", icon: "☕", name: "轻噪" }
+    ];
+    const PRESETS = [
+      { id: "rainy-study", name: "雨夜书房", values: { rain: 62, wind: 22, fire: 28, wave: 0, brown: 18, cafe: 0 } },
+      { id: "cozy-fire", name: "壁炉暖冬", values: { rain: 15, wind: 25, fire: 70, wave: 0, brown: 12, cafe: 0 } },
+      { id: "ocean", name: "海边发呆", values: { rain: 0, wind: 30, fire: 0, wave: 74, brown: 10, cafe: 0 } },
+      { id: "deep-code", name: "深度编码", values: { rain: 28, wind: 0, fire: 0, wave: 0, brown: 55, cafe: 24 } },
+      { id: "mute", name: "归零", values: { rain: 0, wind: 0, fire: 0, wave: 0, brown: 0, cafe: 0 } }
+    ];
+
+    const pending = new Map();
+    let seq = 0;
+    let audioCtx = null;
+    let masterGain = null;
+    let analyser = null;
+    let crackleTimer = null;
+    let rafId = null;
+    let persistTimer = null;
+    const trackGains = {};
+
+    const state = {
+      playing: false,
+      masterVolume: 70,
+      activePreset: "rainy-study",
+      tracks: { rain: 62, wind: 22, fire: 28, wave: 0, brown: 18, cafe: 0 }
+    };
+
+    const el = {
+      playBtn: document.getElementById("playBtn"),
+      masterSlider: document.getElementById("masterSlider"),
+      masterVal: document.getElementById("masterVal"),
+      presets: document.getElementById("presets"),
+      tracks: document.getElementById("tracks"),
+      waveCanvas: document.getElementById("waveCanvas")
+    };
+    const wCtx = el.waveCanvas.getContext("2d");
+
+    function callHost(method, params) {
+      return new Promise((resolve, reject) => {
+        const reqId = "mix-" + (++seq);
+        pending.set(reqId, { resolve, reject });
+        window.parent.postMessage(
+          { type: "td-rpc-request", pluginId: PLUGIN_ID, reqId, method, params: params || {} },
+          "*"
+        );
+      });
+    }
+
+    function schedulePersist() {
+      if (persistTimer) clearTimeout(persistTimer);
+      persistTimer = setTimeout(() => {
+        callHost("storage.set", {
+          data: {
+            tracks: state.tracks,
+            masterVolume: state.masterVolume,
+            activePreset: state.activePreset
+          }
+        }).catch(() => {});
+      }, 280);
+    }
+
+    function detectBright(hex) {
+      const c = String(hex || "").trim().replace("#", "");
+      if (c.length < 6) return false;
+      const r = parseInt(c.slice(0, 2), 16);
+      const g = parseInt(c.slice(2, 4), 16);
+      const b = parseInt(c.slice(4, 6), 16);
+      if ([r, g, b].some(Number.isNaN)) return false;
+      return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.55;
+    }
+
+    function applyTheme(tokens) {
+      if (!tokens) return;
+      const root = document.documentElement.style;
+      Object.entries(tokens).forEach(([k, v]) => {
+        if (k.startsWith("--td-")) root.setProperty(k, v);
+      });
+      const fg = detectBright(tokens["--td-accent"]) ? "#0f172a" : "#ffffff";
+      el.playBtn.style.color = fg;
+    }
+
+    function createNoiseBuffer(ctx, kind) {
+      const len = ctx.sampleRate * 4;
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const out = buf.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, last = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        if (kind === "pink") {
+          b0 = 0.99886 * b0 + white * 0.0555179;
+          b1 = 0.99332 * b1 + white * 0.0750759;
+          b2 = 0.96900 * b2 + white * 0.1538520;
+          b3 = 0.86650 * b3 + white * 0.3104856;
+          b4 = 0.55000 * b4 + white * 0.5329522;
+          b5 = -0.7616 * b5 - white * 0.0168980;
+          out[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.06;
+          b6 = white * 0.115926;
+        } else if (kind === "brown") {
+          last = (last + 0.02 * white) / 1.02;
+          out[i] = last * 2.6;
+        } else {
+          out[i] = white * 0.25;
+        }
+      }
+      return buf;
+    }
+
+    function ensureAudioGraph() {
+      if (audioCtx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0;
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 64;
+      masterGain.connect(analyser);
+      analyser.connect(audioCtx.destination);
+
+      const pinkBuf = createNoiseBuffer(audioCtx, "pink");
+      const brownBuf = createNoiseBuffer(audioCtx, "brown");
+
+      const makeLoop = (buf) => {
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        src.start();
+        return src;
+      };
+
+      // 1. 细雨：带通 + 柔和低通
+      {
+        const src = makeLoop(pinkBuf);
+        const bp = audioCtx.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.value = 1400;
+        bp.Q.value = 0.55;
+        const g = audioCtx.createGain();
+        src.connect(bp).connect(g).connect(masterGain);
+        trackGains.rain = g;
+      }
+      // 2. 山风：LFO 慢扫带通滤波
+      {
+        const src = makeLoop(pinkBuf);
+        const bp = audioCtx.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.value = 460;
+        bp.Q.value = 1.6;
+        const lfo = audioCtx.createOscillator();
+        const lfoGain = audioCtx.createGain();
+        lfo.frequency.value = 0.11;
+        lfoGain.gain.value = 210;
+        lfo.connect(lfoGain).connect(bp.frequency);
+        lfo.start();
+        const g = audioCtx.createGain();
+        src.connect(bp).connect(g).connect(masterGain);
+        trackGains.wind = g;
+      }
+      // 3. 壁炉：温暖低通棕噪音 + 稀疏木柴爆裂脉冲
+      {
+        const src = makeLoop(brownBuf);
+        const lp = audioCtx.createBiquadFilter();
+        lp.type = "lowpass";
+        lp.frequency.value = 340;
+        const g = audioCtx.createGain();
+        src.connect(lp).connect(g).connect(masterGain);
+        trackGains.fire = g;
+      }
+      // 4. 海浪：慢速潮汐包络
+      {
+        const src = makeLoop(pinkBuf);
+        const lp = audioCtx.createBiquadFilter();
+        lp.type = "lowpass";
+        lp.frequency.value = 650;
+        const swell = audioCtx.createGain();
+        swell.gain.value = 0.55;
+        const lfo = audioCtx.createOscillator();
+        const lfoGain = audioCtx.createGain();
+        lfo.frequency.value = 0.13;
+        lfoGain.gain.value = 0.35;
+        lfo.connect(lfoGain).connect(swell.gain);
+        lfo.start();
+        const g = audioCtx.createGain();
+        src.connect(lp).connect(swell).connect(g).connect(masterGain);
+        trackGains.wave = g;
+      }
+      // 5. 深度专注棕噪音
+      {
+        const src = makeLoop(brownBuf);
+        const lp = audioCtx.createBiquadFilter();
+        lp.type = "lowpass";
+        lp.frequency.value = 240;
+        const g = audioCtx.createGain();
+        src.connect(lp).connect(g).connect(masterGain);
+        trackGains.brown = g;
+      }
+      // 6. 咖啡馆轻噪
+      {
+        const src = makeLoop(pinkBuf);
+        const bp = audioCtx.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.value = 820;
+        bp.Q.value = 0.9;
+        const g = audioCtx.createGain();
+        src.connect(bp).connect(g).connect(masterGain);
+        trackGains.cafe = g;
+      }
+
+      syncAudioGains(true);
+    }
+
+    function triggerFireCrackle() {
+      if (!audioCtx || !state.playing || (state.tracks.fire || 0) < 10) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(900 + Math.random() * 1400, now);
+      const amp = ((state.tracks.fire || 0) / 100) * 0.045;
+      gain.gain.setValueAtTime(amp, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.025);
+      osc.connect(gain).connect(masterGain);
+      osc.start(now);
+      osc.stop(now + 0.03);
+    }
+
+    function syncAudioGains(immediate) {
+      if (!audioCtx || !masterGain) return;
+      const now = audioCtx.currentTime;
+      const t = immediate ? 0.02 : 0.14;
+      const masterTarget = state.playing ? (state.masterVolume / 100) * 0.85 : 0;
+      masterGain.gain.cancelScheduledValues(now);
+      masterGain.gain.setTargetAtTime(masterTarget, now, t);
+      for (const def of TRACK_DEFS) {
+        const node = trackGains[def.id];
+        if (!node) continue;
+        const v = Math.max(0, Math.min(100, Number(state.tracks[def.id] || 0))) / 100;
+        node.gain.setTargetAtTime(v * 0.75, now, 0.08);
+      }
+    }
+
+    function drawWave() {
+      const w = el.waveCanvas.width;
+      const h = el.waveCanvas.height;
+      wCtx.clearRect(0, 0, w, h);
+      const accent = getComputedStyle(document.documentElement).getPropertyValue("--td-accent").trim() || "#2563eb";
+      wCtx.fillStyle = accent;
+
+      const bars = 8;
+      const gap = 2;
+      const bw = Math.floor((w - gap * (bars + 1)) / bars);
+      if (state.playing && analyser && !document.hidden) {
+        const data = new Uint8Array(analyser.frequencyBinCount);
+        analyser.getByteFrequencyData(data);
+        for (let i = 0; i < bars; i++) {
+          const v = data[i + 1] || 0;
+          const bh = Math.max(3, Math.round((v / 255) * (h - 6)));
+          wCtx.fillRect(gap + i * (bw + gap), h - bh - 3, bw, bh);
+        }
+        rafId = requestAnimationFrame(drawWave);
+      } else {
+        wCtx.globalAlpha = 0.35;
+        for (let i = 0; i < bars; i++) {
+          wCtx.fillRect(gap + i * (bw + gap), h - 6, bw, 3);
+        }
+        wCtx.globalAlpha = 1;
+        rafId = null;
+      }
+    }
+
+    function togglePlay() {
+      ensureAudioGraph();
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      state.playing = !state.playing;
+      syncAudioGains(false);
+      renderControls();
+      if (state.playing) {
+        if (!crackleTimer) crackleTimer = setInterval(triggerFireCrackle, 900);
+        if (!rafId) drawWave();
+      } else {
+        if (crackleTimer) { clearInterval(crackleTimer); crackleTimer = null; }
+        drawWave();
+      }
+    }
+
+    function renderControls() {
+      el.playBtn.textContent = state.playing ? "⏸ 暂停" : "▶ 播放";
+      el.masterSlider.value = String(state.masterVolume);
+      el.masterVal.textContent = state.masterVolume + "%";
+
+      el.presets.innerHTML = "";
+      for (const p of PRESETS) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "preset-pill" + (state.activePreset === p.id ? " active" : "");
+        btn.textContent = p.name;
+        btn.addEventListener("click", () => {
+          state.activePreset = p.id;
+          state.tracks = { ...p.values };
+          if (p.id !== "mute" && !state.playing) {
+            togglePlay();
+          } else {
+            syncAudioGains(false);
+            renderControls();
+          }
+          schedulePersist();
+        });
+        el.presets.appendChild(btn);
+      }
+
+      el.tracks.innerHTML = "";
+      for (const def of TRACK_DEFS) {
+        const val = Math.max(0, Math.min(100, Number(state.tracks[def.id] || 0)));
+        const row = document.createElement("div");
+        row.className = "track";
+        const icon = document.createElement("span");
+        icon.className = "track-icon";
+        icon.textContent = def.icon;
+        const name = document.createElement("span");
+        name.className = "track-name";
+        name.textContent = def.name;
+        const slider = document.createElement("input");
+        slider.type = "range";
+        slider.min = "0";
+        slider.max = "100";
+        slider.value = String(val);
+        const valEl = document.createElement("span");
+        valEl.className = "track-val";
+        valEl.textContent = val + "%";
+
+        slider.addEventListener("input", () => {
+          const next = Number(slider.value);
+          state.tracks[def.id] = next;
+          state.activePreset = "";
+          valEl.textContent = next + "%";
+          syncAudioGains(false);
+          schedulePersist();
+        });
+
+        row.append(icon, name, slider, valEl);
+        el.tracks.appendChild(row);
+      }
+    }
+
+    el.playBtn.addEventListener("click", togglePlay);
+    el.masterSlider.addEventListener("input", () => {
+      state.masterVolume = Number(el.masterSlider.value);
+      el.masterVal.textContent = state.masterVolume + "%";
+      syncAudioGains(false);
+      schedulePersist();
+    });
+
+    window.addEventListener("message", (event) => {
+      const msg = event.data;
+      if (!msg || typeof msg !== "object") return;
+      if (msg.type === "td-plugin-context") {
+        applyTheme(msg.themeTokens);
+        const cfg = msg.config || {};
+        if (typeof cfg.masterVolume === "number") {
+          state.masterVolume = Math.max(0, Math.min(100, Math.round(cfg.masterVolume)));
+        }
+        if (cfg.tracks && typeof cfg.tracks === "object") {
+          state.tracks = { ...state.tracks, ...cfg.tracks };
+        }
+        if (typeof cfg.activePreset === "string") {
+          state.activePreset = cfg.activePreset;
+        }
+        syncAudioGains(false);
+        renderControls();
+        drawWave();
+        return;
+      }
+      if (msg.type === "td-rpc-response" && msg.reqId && pending.has(msg.reqId)) {
+        const { resolve, reject } = pending.get(msg.reqId);
+        pending.delete(msg.reqId);
+        if (msg.error) reject(new Error(msg.error));
+        else resolve(msg.result);
+      }
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && state.playing && !rafId) {
+        drawWave();
+      }
+    });
+
+    renderControls();
+    drawWave();
+  </script>
+</body>
+</html>

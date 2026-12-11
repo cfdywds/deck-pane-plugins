@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>世界时钟与倒数日</title>
+  <style>
+    :root {
+      --td-card-bg: rgba(255, 255, 255, 0.66);
+      --td-text-primary: #0f172a;
+      --td-text-muted: #475569;
+      --td-item-bg: rgba(255, 255, 255, 0.56);
+      --td-accent: #2563eb;
+      --td-success: #0f766e;
+      --td-scrim-rgb: 15 23 42;
+    }
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: transparent;
+      color: var(--td-text-primary);
+      font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+      font-size: 12px;
+    }
+    .app { height: 100%; display: flex; flex-direction: column; gap: 7px; min-height: 0; }
+    .tabs { display: flex; gap: 5px; flex-shrink: 0; }
+    .tab {
+      flex: 1; height: 26px; border-radius: 8px; font-size: 11px; font-weight: 600;
+      border: 1px solid rgb(var(--td-scrim-rgb, 15 23 42) / 0.14);
+      background: var(--td-item-bg); color: var(--td-text-muted); cursor: pointer;
+    }
+    .tab.active { background: var(--td-accent); border-color: var(--td-accent); color: #fff; }
+    .panel {
+      flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 5px;
+      padding-right: 2px;
+    }
+    .panel::-webkit-scrollbar { width: 5px; }
+    .panel::-webkit-scrollbar-thumb { background: rgb(var(--td-scrim-rgb, 15 23 42) / 0.24); border-radius: 999px; }
+    .row {
+      padding: 7px 9px; border-radius: 10px;
+      background: var(--td-item-bg);
+      border: 1px solid rgb(var(--td-scrim-rgb, 15 23 42) / 0.12);
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .row-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+    .city { font-weight: 600; font-size: 11px; display: flex; align-items: center; gap: 4px; }
+    .time { font-family: ui-monospace, Consolas, monospace; font-size: 14px; font-weight: 700; color: var(--td-accent); }
+    .sub { font-size: 10px; color: var(--td-text-muted); display: flex; justify-content: space-between; align-items: center; }
+    .bar-track { height: 3px; border-radius: 999px; background: rgb(var(--td-scrim-rgb, 15 23 42) / 0.14); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; background: var(--td-accent); }
+    .add-row { display: flex; gap: 5px; flex-shrink: 0; }
+    .inp, .sel {
+      height: 25px; padding: 0 7px; border-radius: 7px; font-size: 11px;
+      border: 1px solid rgb(var(--td-scrim-rgb, 15 23 42) / 0.16);
+      background: var(--td-item-bg); color: var(--td-text-primary); min-width: 0;
+    }
+    .inp { flex: 1; }
+    .btn {
+      height: 25px; padding: 0 9px; border-radius: 7px; font-size: 11px; font-weight: 600;
+      border: 1px solid var(--td-accent); background: var(--td-accent); color: #fff; cursor: pointer;
+      flex-shrink: 0;
+    }
+    .del-btn {
+      border: none; background: transparent; color: var(--td-text-muted);
+      cursor: pointer; font-size: 11px; padding: 0 3px;
+    }
+    .del-btn:hover { color: #e11d48; }
+    .days-badge {
+      font-family: ui-monospace, Consolas, monospace; font-size: 13px; font-weight: 700;
+      color: var(--td-accent); flex-shrink: 0;
+    }
+    .year-box {
+      padding: 6px 9px; border-radius: 9px;
+      background: var(--td-item-bg);
+      border: 1px solid rgb(var(--td-scrim-rgb, 15 23 42) / 0.12);
+      display: flex; flex-direction: column; gap: 4px; flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="tabs">
+      <button id="tabClock" type="button" class="tab active">世界时钟</button>
+      <button id="tabCountdown" type="button" class="tab">倒数日</button>
+    </div>
+
+    <div id="clockView" class="panel"></div>
+    <div id="countdownView" class="panel" style="display:none"></div>
+
+    <div id="clockAddBar" class="add-row">
+      <select id="citySelect" class="sel" style="flex:1"></select>
+      <button id="addCityBtn" type="button" class="btn">+ 城市</button>
+    </div>
+
+    <div id="cdAddBar" class="add-row" style="display:none">
+      <input id="cdTitle" class="inp" placeholder="事件名称，如：国庆假期" maxlength="16" />
+      <input id="cdDate" type="date" class="inp" style="flex:0 0 108px" />
+      <button id="addCdBtn" type="button" class="btn">+ 添加</button>
+    </div>
+
+    <div id="yearBox" class="year-box">
+      <div class="sub">
+        <span id="yearLabel">今年进度</span>
+        <span id="yearPct">0%</span>
+      </div>
+      <div class="bar-track"><div id="yearFill" class="bar-fill" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <script>
+    // 多时区世界时钟 + 倒数日 + 年度进度条
+    const PLUGIN_ID = "custom.world-clock-countdown";
+    const CITY_CATALOG = [
+      { id: "shanghai", name: "北京 / 上海", tz: "Asia/Shanghai" },
+      { id: "tokyo", name: "东京", tz: "Asia/Tokyo" },
+      { id: "singapore", name: "新加坡", tz: "Asia/Singapore" },
+      { id: "sydney", name: "悉尼", tz: "Australia/Sydney" },
+      { id: "london", name: "伦敦", tz: "Europe/London" },
+      { id: "paris", name: "巴黎", tz: "Europe/Paris" },
+      { id: "newyork", name: "纽约", tz: "America/New_York" },
+      { id: "sf", name: "硅谷", tz: "America/Los_Angeles" }
+    ];
+
+    const pending = new Map();
+    let seq = 0;
+    let tickTimer = null;
+
+    const nowYear = new Date().getFullYear();
+    const state = {
+      activeTab: "clock",
+      use24Hour: true,
+      showYearProgress: true,
+      clocks: ["shanghai", "tokyo", "london", "sf"],
+      countdowns: [
+        { id: "year-end", title: nowYear + " 年底倒计时", date: nowYear + "-12-31" }
+      ]
+    };
+
+    const el = {
+      tabClock: document.getElementById("tabClock"),
+      tabCountdown: document.getElementById("tabCountdown"),
+      clockView: document.getElementById("clockView"),
+      countdownView: document.getElementById("countdownView"),
+      clockAddBar: document.getElementById("clockAddBar"),
+      cdAddBar: document.getElementById("cdAddBar"),
+      citySelect: document.getElementById("citySelect"),
+      addCityBtn: document.getElementById("addCityBtn"),
+      cdTitle: document.getElementById("cdTitle"),
+      cdDate: document.getElementById("cdDate"),
+      addCdBtn: document.getElementById("addCdBtn"),
+      yearBox: document.getElementById("yearBox"),
+      yearLabel: document.getElementById("yearLabel"),
+      yearPct: document.getElementById("yearPct"),
+      yearFill: document.getElementById("yearFill")
+    };
+
+    function callHost(method, params) {
+      return new Promise((resolve, reject) => {
+        const reqId = "wc-" + (++seq);
+        pending.set(reqId, { resolve, reject });
+        window.parent.postMessage(
+          { type: "td-rpc-request", pluginId: PLUGIN_ID, reqId, method, params: params || {} },
+          "*"
+        );
+      });
+    }
+
+    function persist() {
+      callHost("storage.set", {
+        data: { customClocks: state.clocks, countdowns: state.countdowns }
+      }).catch(() => {});
+    }
+
+    function applyTheme(tokens) {
+      if (!tokens) return;
+      const root = document.documentElement.style;
+      Object.entries(tokens).forEach(([k, v]) => {
+        if (k.startsWith("--td-")) root.setProperty(k, v);
+      });
+    }
+
+    function getTzParts(date, tz) {
+      const fmt = new Intl.DateTimeFormat("zh-CN", {
+        timeZone: tz,
+        hour12: !state.use24Hour,
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        month: "2-digit",
+        day: "2-digit"
+      });
+      const hour24 = Number(
+        new Intl.DateTimeFormat("en-US", { timeZone: tz, hour12: false, hour: "2-digit" }).format(date)
+      ) % 24;
+      return { formatted: fmt.format(date), hour24 };
+    }
+
+    function renderClocks() {
+      const now = new Date();
+      el.clockView.innerHTML = "";
+      for (const cid of state.clocks) {
+        const meta = CITY_CATALOG.find((c) => c.id === cid);
+        if (!meta) continue;
+        const { formatted, hour24 } = getTzParts(now, meta.tz);
+        const isDay = hour24 >= 7 && hour24 < 19;
+        const pct = Math.round(((hour24 + now.getMinutes() / 60) / 24) * 100);
+
+        const row = document.createElement("div");
+        row.className = "row";
+        row.innerHTML = `
+          <div class="row-top">
+            <span class="city">${isDay ? "☀️" : "🌙"} ${meta.name}</span>
+            <span class="time">${formatted.split(" ").pop()}</span>
+          </div>
+          <div class="sub">
+            <span>${formatted.split(" ")[0]} · ${isDay ? "白天" : "夜间"}</span>
+            <button type="button" class="del-btn" title="移除城市">×</button>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+        `;
+        row.querySelector(".del-btn").addEventListener("click", () => {
+          if (state.clocks.length <= 1) return;
+          state.clocks = state.clocks.filter((x) => x !== cid);
+          renderAll();
+          persist();
+        });
+        el.clockView.appendChild(row);
+      }
+
+      el.citySelect.innerHTML = "";
+      const rest = CITY_CATALOG.filter((c) => !state.clocks.includes(c.id));
+      for (const c of rest) {
+        const opt = document.createElement("option");
+        opt.value = c.id;
+        opt.textContent = c.name;
+        el.citySelect.appendChild(opt);
+      }
+      el.addCityBtn.disabled = rest.length === 0;
+    }
+
+    function renderCountdowns() {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      el.countdownView.innerHTML = "";
+      for (const item of state.countdowns) {
+        const target = new Date(item.date + "T00:00:00");
+        const diffDays = Math.round((target.getTime() - today.getTime()) / 86400000);
+        const badge =
+          diffDays > 0 ? `还有 ${diffDays} 天` : diffDays === 0 ? "就是今天" : `已过 ${Math.abs(diffDays)} 天`;
+
+        const row = document.createElement("div");
+        row.className = "row";
+        row.innerHTML = `
+          <div class="row-top">
+            <span class="city">📌 ${item.title}</span>
+            <span class="days-badge">${badge}</span>
+          </div>
+          <div class="sub">
+            <span>目标日期：${item.date}</span>
+            <button type="button" class="del-btn" title="删除倒数日">×</button>
+          </div>
+        `;
+        row.querySelector(".del-btn").addEventListener("click", () => {
+          state.countdowns = state.countdowns.filter((x) => x.id !== item.id);
+          renderAll();
+          persist();
+        });
+        el.countdownView.appendChild(row);
+      }
+    }
+
+    function renderYearProgress() {
+      el.yearBox.style.display = state.showYearProgress ? "flex" : "none";
+      if (!state.showYearProgress) return;
+      const now = new Date();
+      const start = new Date(now.getFullYear(), 0, 1);
+      const end = new Date(now.getFullYear() + 1, 0, 1);
+      const pct = Math.max(0, Math.min(100, ((now - start) / (end - start)) * 100));
+      el.yearLabel.textContent = `${now.getFullYear()} 年进度`;
+      el.yearPct.textContent = pct.toFixed(1) + "%";
+      el.yearFill.style.width = pct.toFixed(1) + "%";
+    }
+
+    function renderAll() {
+      const isClock = state.activeTab === "clock";
+      el.tabClock.classList.toggle("active", isClock);
+      el.tabCountdown.classList.toggle("active", !isClock);
+      el.clockView.style.display = isClock ? "flex" : "none";
+      el.clockAddBar.style.display = isClock ? "flex" : "none";
+      el.countdownView.style.display = isClock ? "none" : "flex";
+      el.cdAddBar.style.display = isClock ? "none" : "flex";
+
+      renderClocks();
+      renderCountdowns();
+      renderYearProgress();
+    }
+
+    function startTick() {
+      if (tickTimer) clearInterval(tickTimer);
+      if (document.hidden) return;
+      tickTimer = setInterval(() => {
+        if (state.activeTab === "clock") renderClocks();
+        renderYearProgress();
+      }, 1000);
+    }
+
+    el.tabClock.addEventListener("click", () => { state.activeTab = "clock"; renderAll(); });
+    el.tabCountdown.addEventListener("click", () => { state.activeTab = "countdown"; renderAll(); });
+    el.addCityBtn.addEventListener("click", () => {
+      const id = el.citySelect.value;
+      if (!id || state.clocks.includes(id)) return;
+      state.clocks.push(id);
+      renderAll();
+      persist();
+    });
+    el.addCdBtn.addEventListener("click", () => {
+      const title = el.cdTitle.value.trim();
+      const date = el.cdDate.value;
+      if (!title || !date) return;
+      state.countdowns.push({ id: "cd-" + Date.now().toString(36), title, date });
+      el.cdTitle.value = "";
+      renderAll();
+      persist();
+    });
+
+    window.addEventListener("message", (event) => {
+      const msg = event.data;
+      if (!msg || typeof msg !== "object") return;
+      if (msg.type === "td-plugin-context") {
+        applyTheme(msg.themeTokens);
+        const cfg = msg.config || {};
+        if (typeof cfg.use24Hour === "boolean") state.use24Hour = cfg.use24Hour;
+        if (typeof cfg.showYearProgress === "boolean") state.showYearProgress = cfg.showYearProgress;
+        if (Array.isArray(cfg.customClocks) && cfg.customClocks.length > 0) state.clocks = cfg.customClocks;
+        if (Array.isArray(cfg.countdowns)) state.countdowns = cfg.countdowns;
+        renderAll();
+        startTick();
+        return;
+      }
+      if (msg.type === "td-rpc-response" && msg.reqId && pending.has(msg.reqId)) {
+        const { resolve, reject } = pending.get(msg.reqId);
+        pending.delete(msg.reqId);
+        if (msg.error) reject(new Error(msg.error));
+        else resolve(msg.result);
+      }
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+      else if (!document.hidden) { renderAll(); startTick(); }
+    });
+
+    renderAll();
+    startTick();
+  </script>
+</body>
+</html>

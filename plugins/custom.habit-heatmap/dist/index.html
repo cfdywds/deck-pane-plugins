@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>习惯打卡热力图</title>
+  <style>
+    :root {
+      --td-card-bg: rgba(255, 255, 255, 0.66);
+      --td-text-primary: #0f172a;
+      --td-text-muted: #475569;
+      --td-item-bg: rgba(255, 255, 255, 0.56);
+      --td-accent: #2563eb;
+      --td-success: #16a34a;
+      --td-scrim-rgb: 15 23 42;
+    }
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: transparent;
+      color: var(--td-text-primary);
+      font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+      font-size: 12px;
+    }
+    .app {
+      height: 100%; display: flex; flex-direction: column; gap: 7px; min-height: 0;
+    }
+    .today-row {
+      display: flex; align-items: center; gap: 5px; flex-wrap: wrap; flex-shrink: 0;
+    }
+    .habit-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      border: 1px solid rgb(var(--td-scrim-rgb, 15 23 42) / 0.16);
+      background: var(--td-item-bg); color: var(--td-text-primary);
+      cursor: pointer; transition: transform 90ms ease, border-color 120ms ease;
+    }
+    .habit-chip:hover { border-color: var(--td-accent); }
+    .habit-chip:active { transform: scale(0.95); }
+    .habit-chip.done {
+      background: var(--td-success); border-color: var(--td-success); color: #fff;
+    }
+    .add-chip {
+      padding: 3px 7px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      border: 1px dashed rgb(var(--td-scrim-rgb, 15 23 42) / 0.25);
+      background: transparent; color: var(--td-text-muted); cursor: pointer;
+    }
+    .add-chip:hover { border-color: var(--td-accent); color: var(--td-accent); }
+    .add-bar {
+      display: none; gap: 5px; flex-shrink: 0;
+    }
+    .add-bar.open { display: flex; }
+    .add-input {
+      flex: 1; min-width: 0; height: 24px; padding: 0 8px; border-radius: 7px;
+      border: 1px solid rgb(var(--td-scrim-rgb, 15 23 42) / 0.18);
+      background: var(--td-item-bg); color: var(--td-text-primary); font-size: 11px;
+    }
+    .mini-btn {
+      height: 24px; padding: 0 8px; border-radius: 7px; font-size: 10px; font-weight: 600;
+      border: 1px solid var(--td-accent); background: var(--td-accent); color: #fff; cursor: pointer;
+    }
+    .filter-row {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 6px; font-size: 10px; color: var(--td-text-muted); flex-shrink: 0;
+    }
+    .filter-select {
+      height: 21px; padding: 0 6px; border-radius: 6px; font-size: 10px;
+      border: 1px solid rgb(var(--td-scrim-rgb, 15 23 42) / 0.16);
+      background: var(--td-item-bg); color: var(--td-text-primary);
+    }
+    .grid-wrap {
+      flex: 1; min-height: 0; padding: 8px; border-radius: 11px;
+      background: var(--td-item-bg);
+      border: 1px solid rgb(var(--td-scrim-rgb, 15 23 42) / 0.12);
+      display: flex; flex-direction: column; justify-content: center; gap: 6px;
+      overflow: hidden;
+    }
+    .heatmap {
+      display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 1fr);
+      gap: 3px; width: 100%;
+    }
+    .cell {
+      aspect-ratio: 1 / 1; width: 100%; border-radius: 3px;
+      background: rgb(var(--td-scrim-rgb, 15 23 42) / 0.1);
+      cursor: pointer; transition: transform 90ms ease;
+    }
+    .cell:hover { transform: scale(1.18); outline: 1px solid var(--td-accent); }
+    .cell[data-lv="1"] { background: rgba(34, 197, 94, 0.3); }
+    .cell[data-lv="2"] { background: rgba(34, 197, 94, 0.55); }
+    .cell[data-lv="3"] { background: rgba(22, 163, 74, 0.8); }
+    .cell[data-lv="4"] { background: #15803d; }
+    .cell.today { outline: 1.5px solid var(--td-accent); }
+    .hover-tip {
+      font-size: 10px; color: var(--td-text-muted);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; flex-shrink: 0;
+    }
+    .stat-box {
+      padding: 5px 7px; border-radius: 9px; text-align: center;
+      background: var(--td-item-bg);
+      border: 1px solid rgb(var(--td-scrim-rgb, 15 23 42) / 0.12);
+    }
+    .stat-num {
+      font-size: 13px; font-weight: 700; font-family: ui-monospace, Consolas, monospace;
+      color: var(--td-accent);
+    }
+    .stat-lbl { font-size: 10px; color: var(--td-text-muted); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div id="todayRow" class="today-row"></div>
+    <div id="addBar" class="add-bar">
+      <input id="newHabitInput" class="add-input" placeholder="输入习惯名称，如：背单词" maxlength="12" />
+      <button id="saveHabitBtn" type="button" class="mini-btn">添加</button>
+    </div>
+    <div class="filter-row">
+      <span>热力图视图（点击格子可补卡）</span>
+      <select id="filterSelect" class="filter-select"></select>
+    </div>
+    <div class="grid-wrap">
+      <div id="heatmap" class="heatmap"></div>
+      <div class="hover-tip">
+        <span id="tipText">悬停格子查看日期与打卡详情</span>
+        <span id="delHint"></span>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat-box"><div id="streakVal" class="stat-num">0</div><div class="stat-lbl">当前连续</div></div>
+      <div class="stat-box"><div id="bestVal" class="stat-num">0</div><div class="stat-lbl">最长连续</div></div>
+      <div class="stat-box"><div id="totalVal" class="stat-num">0</div><div class="stat-lbl">累计打卡</div></div>
+    </div>
+  </div>
+
+  <script>
+    // 习惯打卡热力图：多习惯打卡 + GitHub 风格热力图 + 历史补卡
+    const PLUGIN_ID = "custom.habit-heatmap";
+    const DEFAULT_HABITS = [
+      { id: "water", name: "喝水" },
+      { id: "sport", name: "运动" },
+      { id: "read", name: "阅读" },
+      { id: "sleep", name: "早睡" }
+    ];
+
+    const pending = new Map();
+    let seq = 0;
+
+    const state = {
+      weeksToShow: 14,
+      habits: DEFAULT_HABITS.map((h) => ({ ...h })),
+      logs: {}, // { "YYYY-MM-DD": ["water", "read"] }
+      filterId: "all"
+    };
+
+    const el = {
+      todayRow: document.getElementById("todayRow"),
+      addBar: document.getElementById("addBar"),
+      newHabitInput: document.getElementById("newHabitInput"),
+      saveHabitBtn: document.getElementById("saveHabitBtn"),
+      filterSelect: document.getElementById("filterSelect"),
+      heatmap: document.getElementById("heatmap"),
+      tipText: document.getElementById("tipText"),
+      streakVal: document.getElementById("streakVal"),
+      bestVal: document.getElementById("bestVal"),
+      totalVal: document.getElementById("totalVal")
+    };
+
+    function callHost(method, params) {
+      return new Promise((resolve, reject) => {
+        const reqId = "hb-" + (++seq);
+        pending.set(reqId, { resolve, reject });
+        window.parent.postMessage(
+          { type: "td-rpc-request", pluginId: PLUGIN_ID, reqId, method, params: params || {} },
+          "*"
+        );
+      });
+    }
+
+    function persist() {
+      callHost("storage.set", {
+        data: { habits: state.habits, logs: state.logs }
+      }).catch(() => {});
+    }
+
+    function applyTheme(tokens) {
+      if (!tokens) return;
+      const root = document.documentElement.style;
+      Object.entries(tokens).forEach(([k, v]) => {
+        if (k.startsWith("--td-")) root.setProperty(k, v);
+      });
+    }
+
+    function formatDate(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return y + "-" + m + "-" + day;
+    }
+
+    function toggleLog(dateKey, habitId) {
+      const list = Array.isArray(state.logs[dateKey]) ? [...state.logs[dateKey]] : [];
+      const idx = list.indexOf(habitId);
+      if (idx >= 0) list.splice(idx, 1);
+      else list.push(habitId);
+      if (list.length === 0) delete state.logs[dateKey];
+      else state.logs[dateKey] = list;
+      renderAll();
+      persist();
+    }
+
+    function computeStats() {
+      const totalHabits = state.habits.length || 1;
+      const isDayHit = (key) => {
+        const arr = state.logs[key] || [];
+        if (state.filterId === "all") return arr.length > 0;
+        return arr.includes(state.filterId);
+      };
+
+      let total = 0;
+      for (const arr of Object.values(state.logs)) {
+        if (!Array.isArray(arr)) continue;
+        total += state.filterId === "all" ? arr.length : arr.includes(state.filterId) ? 1 : 0;
+      }
+
+      // 计算当前连续与近 180 天最长连续
+      const today = new Date();
+      let currentStreak = 0;
+      for (let i = 0; i < 365; i++) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - i);
+        if (isDayHit(formatDate(d))) currentStreak += 1;
+        else if (i > 0) break;
+      }
+
+      let best = 0;
+      let run = 0;
+      for (let i = 180; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - i);
+        if (isDayHit(formatDate(d))) {
+          run += 1;
+          if (run > best) best = run;
+        } else {
+          run = 0;
+        }
+      }
+      return { currentStreak, best, total, totalHabits };
+    }
+
+    function renderAll() {
+      const todayStr = formatDate(new Date());
+      const todayList = state.logs[todayStr] || [];
+
+      // 1. 今日快捷打卡行
+      el.todayRow.innerHTML = "";
+      for (const h of state.habits) {
+        const done = todayList.includes(h.id);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "habit-chip" + (done ? " done" : "");
+        btn.textContent = (done ? "✓ " : "○ ") + h.name;
+        btn.title = "点击打卡；右键删除习惯";
+        btn.addEventListener("click", () => toggleLog(todayStr, h.id));
+        btn.addEventListener("contextmenu", (e) => {
+          e.preventDefault();
+          if (state.habits.length <= 1) return;
+          state.habits = state.habits.filter((x) => x.id !== h.id);
+          if (state.filterId === h.id) state.filterId = "all";
+          renderAll();
+          persist();
+        });
+        el.todayRow.appendChild(btn);
+      }
+      const addBtn = document.createElement("button");
+      addBtn.type = "button";
+      addBtn.className = "add-chip";
+      addBtn.textContent = "+ 习惯";
+      addBtn.addEventListener("click", () => {
+        el.addBar.classList.toggle("open");
+        if (el.addBar.classList.contains("open")) el.newHabitInput.focus();
+      });
+      el.todayRow.appendChild(addBtn);
+
+      // 2. 筛选下拉
+      el.filterSelect.innerHTML = "";
+      const allOpt = document.createElement("option");
+      allOpt.value = "all";
+      allOpt.textContent = "全部习惯汇总";
+      el.filterSelect.appendChild(allOpt);
+      for (const h of state.habits) {
+        const opt = document.createElement("option");
+        opt.value = h.id;
+        opt.textContent = h.name;
+        el.filterSelect.appendChild(opt);
+      }
+      el.filterSelect.value = state.filterId;
+
+      // 3. 热力图网格
+      const weeks = Math.max(8, Math.min(20, state.weeksToShow));
+      const totalDays = weeks * 7;
+      const today = new Date();
+      el.heatmap.innerHTML = "";
+      el.heatmap.style.gridTemplateColumns = `repeat(${weeks}, 1fr)`;
+
+      const habitCount = Math.max(1, state.habits.length);
+      for (let offset = totalDays - 1; offset >= 0; offset--) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - offset);
+        const key = formatDate(d);
+        const arr = state.logs[key] || [];
+        let lv = 0;
+        let desc = "";
+        if (state.filterId === "all") {
+          const ratio = arr.length / habitCount;
+          if (arr.length > 0) {
+            lv = ratio >= 0.9 ? 4 : ratio >= 0.6 ? 3 : ratio >= 0.35 ? 2 : 1;
+          }
+          desc = `${key}：完成 ${arr.length}/${habitCount} 项`;
+        } else {
+          const hit = arr.includes(state.filterId);
+          lv = hit ? 4 : 0;
+          desc = `${key}：${hit ? "已打卡" : "未打卡"}`;
+        }
+
+        const cell = document.createElement("div");
+        cell.className = "cell" + (key === todayStr ? " today" : "");
+        cell.dataset.lv = String(lv);
+        cell.title = desc;
+        cell.addEventListener("mouseenter", () => {
+          el.tipText.textContent = desc;
+        });
+        cell.addEventListener("click", () => {
+          const targetHabit = state.filterId === "all" ? state.habits[0]?.id : state.filterId;
+          if (targetHabit) toggleLog(key, targetHabit);
+        });
+        el.heatmap.appendChild(cell);
+      }
+
+      // 4. 统计栏
+      const st = computeStats();
+      el.streakVal.textContent = st.currentStreak + "天";
+      el.bestVal.textContent = st.best + "天";
+      el.totalVal.textContent = String(st.total);
+    }
+
+    function addHabit() {
+      const name = el.newHabitInput.value.trim();
+      if (!name) return;
+      const id = "h-" + Date.now().toString(36);
+      state.habits.push({ id, name });
+      el.newHabitInput.value = "";
+      el.addBar.classList.remove("open");
+      renderAll();
+      persist();
+    }
+
+    el.saveHabitBtn.addEventListener("click", addHabit);
+    el.newHabitInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") addHabit();
+    });
+    el.filterSelect.addEventListener("change", () => {
+      state.filterId = el.filterSelect.value;
+      renderAll();
+    });
+
+    window.addEventListener("message", (event) => {
+      const msg = event.data;
+      if (!msg || typeof msg !== "object") return;
+      if (msg.type === "td-plugin-context") {
+        applyTheme(msg.themeTokens);
+        const cfg = msg.config || {};
+        if (typeof cfg.weeksToShow === "number") {
+          state.weeksToShow = Math.max(8, Math.min(20, Math.round(cfg.weeksToShow)));
+        }
+        if (Array.isArray(cfg.habits) && cfg.habits.length > 0) {
+          state.habits = cfg.habits;
+        }
+        if (cfg.logs && typeof cfg.logs === "object") {
+          state.logs = cfg.logs;
+        }
+        renderAll();
+        return;
+      }
+      if (msg.type === "td-rpc-response" && msg.reqId && pending.has(msg.reqId)) {
+        const { resolve, reject } = pending.get(msg.reqId);
+        pending.delete(msg.reqId);
+        if (msg.error) reject(new Error(msg.error));
+        else resolve(msg.result);
+      }
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>

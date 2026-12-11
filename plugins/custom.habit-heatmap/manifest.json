@@ -1,0 +1,26 @@
+{
+  "apiVersion": "1.0",
+  "id": "custom.habit-heatmap",
+  "name": "习惯打卡热力图",
+  "version": "1.0.0",
+  "author": "Deck Pane",
+  "permissions": [],
+  "contributes": {
+    "cardTypes": [
+      {
+        "typeId": "habit-heatmap",
+        "title": "习惯打卡热力图",
+        "description": "GitHub 风格每日习惯热力图，支持多习惯打卡、连续天数统计与历史补卡",
+        "entry": "dist/index.html",
+        "defaultSize": { "width": 320, "height": 296 },
+        "configSchema": {
+          "weeksToShow": {
+            "type": "number",
+            "title": "展示周数（8-20）",
+            "default": 14
+          }
+        }
+      }
+    ]
+  }
+}
