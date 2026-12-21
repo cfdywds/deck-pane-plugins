@@ -137,6 +137,14 @@ export function validateManifest(manifest) {
       placements: [
         ...new Set(cardTypes.map((card) => card?.placement ?? 'auto')),
       ].sort(),
+      // 是否包含至少一张声明了有效 busContract（非策略禁用且有 API）的卡片
+      hasBusContract: cardTypes.some(
+        (card) =>
+          Boolean(card?.busContract) &&
+          card.busContract.disabledByPolicy !== true &&
+          Array.isArray(card.busContract.apis) &&
+          card.busContract.apis.length > 0,
+      ),
     },
   };
 }

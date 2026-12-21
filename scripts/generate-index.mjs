@@ -99,6 +99,7 @@ async function buildPlugin(entry, previousPlugin) {
           apiVersion: previousPlugin.apiVersion,
           permissions: previousPlugin.permissions ?? [],
           contributes: previousPlugin.contributes ?? { themes: 0, cardTypes: 0 },
+          hasBusContract: previousPlugin.hasBusContract === true,
         }
       : null;
   } else {
@@ -190,6 +191,7 @@ async function buildPlugin(entry, previousPlugin) {
     apiVersion: manifestSummary?.apiVersion ?? previousPlugin?.apiVersion ?? '1.0',
     permissions: manifestSummary?.permissions ?? previousPlugin?.permissions ?? [],
     contributes: manifestSummary?.contributes ?? previousPlugin?.contributes ?? { themes: 0, cardTypes: 0 },
+    hasBusContract: manifestSummary?.hasBusContract ?? previousPlugin?.hasBusContract ?? false,
     hostRequires,
     defaultVersion,
     versions,

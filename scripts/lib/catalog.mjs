@@ -11,6 +11,8 @@ export const ALLOWED_PERMISSIONS = [
   'net.fetch',
   'system.stats',
   'desktop.icons',
+  'bus.subscribe',
+  'bus.publish',
 ];
 
 /**
