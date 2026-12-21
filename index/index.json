@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "generatedAt": "2026-12-11T15:31:05.171Z",
+  "generatedAt": "2026-12-21T07:40:36.860Z",
   "generator": "deck-pane-plugins",
   "tags": [
     {
@@ -137,6 +137,7 @@
         "cardTypes": 1,
         "orb": 0
       },
+      "hasBusContract": false,
       "hostRequires": "*",
       "defaultVersion": "0.1.1",
       "versions": [
@@ -191,6 +192,7 @@
         "cardTypes": 0,
         "orb": 1
       },
+      "hasBusContract": false,
       "hostRequires": "*",
       "defaultVersion": "1.0.0",
       "versions": [
@@ -252,6 +254,7 @@
         "cardTypes": 1,
         "orb": 0
       },
+      "hasBusContract": false,
       "hostRequires": "*",
       "defaultVersion": "1.0.1",
       "versions": [
@@ -314,6 +317,7 @@
         "cardTypes": 1,
         "orb": 0
       },
+      "hasBusContract": false,
       "hostRequires": "*",
       "defaultVersion": "1.0.1",
       "versions": [
@@ -376,6 +380,7 @@
         "cardTypes": 1,
         "orb": 0
       },
+      "hasBusContract": false,
       "hostRequires": "*",
       "defaultVersion": "1.0.1",
       "versions": [
@@ -437,6 +442,7 @@
         "cardTypes": 2,
         "orb": 0
       },
+      "hasBusContract": false,
       "hostRequires": "*",
       "defaultVersion": "1.0.1",
       "versions": [
@@ -495,6 +501,7 @@
         "cardTypes": 0,
         "orb": 0
       },
+      "hasBusContract": false,
       "hostRequires": "*",
       "defaultVersion": "1.0.1",
       "versions": [
