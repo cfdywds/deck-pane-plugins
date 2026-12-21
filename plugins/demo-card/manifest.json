@@ -2,21 +2,60 @@
   "apiVersion": "1.0",
   "id": "custom.demo_card",
   "name": "演示卡片",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "author": "Deck Pane",
-  "permissions": [],
+  "minAppVersion": "2.0.0",
+  "permissions": ["bus.publish", "bus.subscribe"],
   "contributes": {
     "cardTypes": [
       {
         "typeId": "demo-card",
         "title": "演示卡片",
-        "description": "演示卡片：一句话说明它解决什么问题",
+        "description": "演示卡片：包含沙箱插件接入消息总线 busContract 的最小样板",
         "entry": "dist/index.html",
         "defaultSize": {
           "width": 304,
           "height": 288
         },
-        "configSchema": {}
+        "configSchema": {},
+        "busContract": {
+          "version": "1",
+          "summary": "演示沙箱插件如何接收 bus:call 指令、回传 bus.reply 并发布 emit 事件",
+          "apis": [
+            {
+              "id": "demo.ping",
+              "kind": "query",
+              "title": "连通性探测",
+              "description": "返回当前演示卡片模式与文案状态",
+              "handler": "frontend",
+              "risk": "read",
+              "inputSchema": { "type": "object", "properties": {} },
+              "example": {}
+            },
+            {
+              "id": "demo.set_note",
+              "kind": "command",
+              "title": "更新演示文案",
+              "description": "设置演示卡片展示的文本并广播 demo.note_changed 事件",
+              "handler": "frontend",
+              "risk": "write",
+              "inputSchema": {
+                "type": "object",
+                "required": ["text"],
+                "properties": { "text": { "type": "string" } }
+              },
+              "example": { "text": "来自消息总线的问候" }
+            },
+            {
+              "id": "demo.note_changed",
+              "kind": "emit",
+              "title": "演示文案已变更",
+              "description": "通过总线更新文案时由插件主动发布",
+              "risk": "read",
+              "example": { "text": "来自消息总线的问候" }
+            }
+          ]
+        }
       }
     ]
   }

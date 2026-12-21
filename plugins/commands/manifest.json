@@ -2,7 +2,7 @@
   "apiVersion": "1.0",
   "id": "builtin.commands",
   "name": "快捷 CLI 命令台",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "author": "Deck Pane",
   "permissions": [
     "shell.launch"
@@ -44,9 +44,83 @@
               }
             ]
           }
+        },
+        "busContract": {
+          "version": "1",
+          "summary": "列出、新增、移除并执行快捷命令台里保存的常用 CLI 命令",
+          "apis": [
+            {
+              "id": "commands.list",
+              "kind": "query",
+              "title": "列出快捷命令",
+              "description": "读取已保存的快捷 CLI 命令列表",
+              "handler": "backend",
+              "risk": "read",
+              "inputSchema": { "type": "object", "properties": {} },
+              "example": {}
+            },
+            {
+              "id": "commands.add",
+              "kind": "command",
+              "title": "新增快捷命令",
+              "description": "向快捷命令台添加一条常用命令",
+              "handler": "backend",
+              "risk": "write",
+              "inputSchema": {
+                "type": "object",
+                "required": ["name", "command"],
+                "properties": {
+                  "name": { "type": "string" },
+                  "command": { "type": "string" },
+                  "workingDir": { "type": "string" },
+                  "shell": { "type": "string", "enum": ["powershell", "pwsh", "cmd"] }
+                }
+              },
+              "example": { "name": "查看 Git 状态", "command": "git status", "shell": "pwsh" }
+            },
+            {
+              "id": "commands.remove",
+              "kind": "command",
+              "title": "移除快捷命令",
+              "description": "按 ID 移除一条快捷命令",
+              "handler": "backend",
+              "risk": "destructive",
+              "inputSchema": {
+                "type": "object",
+                "required": ["id"],
+                "properties": { "id": { "type": "string" } }
+              },
+              "example": { "id": "cmd-1" }
+            },
+            {
+              "id": "commands.run",
+              "kind": "command",
+              "title": "执行快捷命令",
+              "description": "按 ID 静默运行命令并返回末尾 20 行输出（或在终端打开）",
+              "handler": "backend",
+              "risk": "sensitive",
+              "inputSchema": {
+                "type": "object",
+                "required": ["id"],
+                "properties": {
+                  "id": { "type": "string" },
+                  "silent": { "type": "boolean" }
+                }
+              },
+              "example": { "id": "cmd-1", "silent": true }
+            },
+            {
+              "id": "commands.executed",
+              "kind": "emit",
+              "title": "快捷命令已执行",
+              "description": "通过总线执行快捷命令后广播（不含完整输出以防敏感信息外泄）",
+              "risk": "read",
+              "example": { "id": "cmd-1", "exitCode": 0, "silent": true }
+            }
+          ]
         }
       }
     ]
   },
-  "minAppVersion": "1.0.0"
+  "minAppVersion": "2.0.0"
 }

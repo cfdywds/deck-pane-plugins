@@ -828,6 +828,14 @@
       spawnParticles("water", 6);
       if (justCompleted) {
         spawnParticles("spark", 12);
+        callHost("bus.publish", {
+          topic: "pixel_buddy.goal_reached",
+          payload: {
+            petName: state.petName,
+            waterCount: state.waterCount,
+            waterGoal: state.waterGoal
+          }
+        }).catch(() => {});
       }
 
       const afterLv = calcLevel(state.xp).lv;
@@ -1195,6 +1203,47 @@
         pending.delete(msg.reqId);
         if (msg.error) reject(new Error(msg.error));
         else resolve(msg.result);
+        return;
+      }
+
+      if (msg.type === "td-bus-call" && msg.call) {
+        const call = msg.call;
+        const replyOk = (data) =>
+          callHost("bus.reply", { id: call.id, ok: true, data }).catch(() => {});
+        const replyErr = (code, message) =>
+          callHost("bus.reply", { id: call.id, ok: false, error: { code, message } }).catch(() => {});
+
+        if (call.action === "pixel_buddy.status") {
+          const { lv } = calcLevel(state.xp);
+          replyOk({
+            petName: state.petName,
+            petSpecies: state.petSpecies,
+            mood: state.mood,
+            level: lv,
+            waterCount: state.waterCount,
+            waterGoal: state.waterGoal
+          });
+          return;
+        }
+        if (call.action === "pixel_buddy.drink_water") {
+          interactWater();
+          replyOk({
+            waterCount: state.waterCount,
+            waterGoal: state.waterGoal,
+            xp: state.xp
+          });
+          return;
+        }
+        if (call.action === "pixel_buddy.pet") {
+          interactPet();
+          replyOk({
+            petsCount: state.petsCount,
+            mood: state.mood,
+            xp: state.xp
+          });
+          return;
+        }
+        replyErr("not_found", "未知动作: " + call.action);
       }
     });
 
