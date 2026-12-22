@@ -5,6 +5,7 @@ export const API_VERSION = '1.0';
 // 宿主允许插件声明的最小权限白名单；多一个都会被宿主拒绝加载
 export const ALLOWED_PERMISSIONS = [
   'shell.launch',
+  'url.open',
   'fs.read',
   'clipboard.read',
   'clipboard.write',
