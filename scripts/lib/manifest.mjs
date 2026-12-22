@@ -53,6 +53,32 @@ export function validateManifest(manifest) {
     }
   });
 
+  // 悬浮球皮肤：单个对象（不是数组），id 对应 settings.orbStyle
+  const orb = contributes?.orb;
+  if (orb !== undefined && orb !== null) {
+    if (typeof orb !== 'object' || Array.isArray(orb)) {
+      errors.push('contributes.orb 必须是对象（一个插件只贡献一套悬浮球皮肤）');
+    } else {
+      for (const key of ['id', 'name', 'entry']) {
+        if (typeof orb[key] !== 'string' || !orb[key].trim()) {
+          errors.push(`contributes.orb.${key} 不能为空`);
+        }
+      }
+      if (typeof orb.id === 'string' && !ID_PATTERN.test(orb.id)) {
+        errors.push('contributes.orb.id 必须是小写字母数字与 . _ - 组成（2~64 字符）');
+      }
+      // entry 是纯 HTML 模板：宿主按 data-orb 绑定挂行为，不做 JS 执行
+      if (typeof orb.entry === 'string' && !/\.html?$/i.test(orb.entry)) {
+        errors.push('contributes.orb.entry 必须是 HTML 模板（.html）');
+      }
+      for (const key of ['css', 'tokens']) {
+        if (orb[key] !== undefined && (typeof orb[key] !== 'string' || !orb[key].trim())) {
+          errors.push(`contributes.orb.${key} 必须是非空相对路径（不需要就别写这个字段）`);
+        }
+      }
+    }
+  }
+
   const cardTypes = Array.isArray(contributes?.cardTypes) ? contributes.cardTypes : [];
   cardTypes.forEach((card, index) => {
     if (typeof card?.typeId !== 'string' || !card.typeId.trim()) {
@@ -85,8 +111,10 @@ export function validateManifest(manifest) {
     }
   });
 
-  if (themes.length === 0 && cardTypes.length === 0) {
-    errors.push('contributes 里既没有 themes 也没有 cardTypes，这个包不会给宿主带来任何东西');
+  if (themes.length === 0 && cardTypes.length === 0 && !orb) {
+    errors.push(
+      'contributes 里既没有 themes、cardTypes 也没有 orb，这个包不会给宿主带来任何东西',
+    );
   }
 
   return {
@@ -98,12 +126,25 @@ export function validateManifest(manifest) {
       name: typeof manifest.name === 'string' ? manifest.name : null,
       apiVersion: manifest.apiVersion,
       permissions: [...new Set(permissions)].sort(),
-      contributes: { themes: themes.length, cardTypes: cardTypes.length },
+      contributes: {
+        themes: themes.length,
+        cardTypes: cardTypes.length,
+        // 悬浮球皮肤要么 0 要么 1（契约里 contributes.orb 是单个对象）
+        orb: orb && typeof orb === 'object' && !Array.isArray(orb) ? 1 : 0,
+      },
       uniqueCards: cardTypes.filter((c) => c?.unique === true).map((c) => c.typeId),
       // 去重后的落位集合；没写就是 auto（宿主按 right 处理）
       placements: [
         ...new Set(cardTypes.map((card) => card?.placement ?? 'auto')),
       ].sort(),
+      // 是否包含至少一张声明了有效 busContract（非策略禁用且有 API）的卡片
+      hasBusContract: cardTypes.some(
+        (card) =>
+          Boolean(card?.busContract) &&
+          card.busContract.disabledByPolicy !== true &&
+          Array.isArray(card.busContract.apis) &&
+          card.busContract.apis.length > 0,
+      ),
     },
   };
 }

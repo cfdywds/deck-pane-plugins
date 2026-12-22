@@ -29,7 +29,7 @@ npm install @deckpane/plugin-monitor-pomodoro@1.0.1
 拉下来的是包内容（`manifest.json` / `dist/` / `icon.png`），把它整个放到用户插件目录即可：
 
 ```text
-%APPDATA%\deck-pane\plugins\builtin.monitor-pomodoro\
+<应用安装目录>\plugins\builtin.monitor-pomodoro\
 ```
 
 ### 3. 手动安装（下载 tgz）
@@ -38,7 +38,7 @@ npm install @deckpane/plugin-monitor-pomodoro@1.0.1
 - 校验：见 [Release 页面](https://github.com/lylyuanliang/deck-pane-plugins/releases/latest) 的 `SHA256SUMS.txt`
 
 1. 解压 tgz，得到 `manifest.json` 所在目录
-2. 整个目录放到 `%APPDATA%\deck-pane\plugins\builtin.monitor-pomodoro\`
+2. 整个目录放到 `<应用安装目录>\plugins\builtin.monitor-pomodoro\`
 3. 应用 → 设置 → 插件管理 → 热重载插件
 
 ## 卡片

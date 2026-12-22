@@ -99,6 +99,7 @@ async function buildPlugin(entry, previousPlugin) {
           apiVersion: previousPlugin.apiVersion,
           permissions: previousPlugin.permissions ?? [],
           contributes: previousPlugin.contributes ?? { themes: 0, cardTypes: 0 },
+          hasBusContract: previousPlugin.hasBusContract === true,
         }
       : null;
   } else {
@@ -190,6 +191,7 @@ async function buildPlugin(entry, previousPlugin) {
     apiVersion: manifestSummary?.apiVersion ?? previousPlugin?.apiVersion ?? '1.0',
     permissions: manifestSummary?.permissions ?? previousPlugin?.permissions ?? [],
     contributes: manifestSummary?.contributes ?? previousPlugin?.contributes ?? { themes: 0, cardTypes: 0 },
+    hasBusContract: manifestSummary?.hasBusContract ?? previousPlugin?.hasBusContract ?? false,
     hostRequires,
     defaultVersion,
     versions,
@@ -200,20 +202,21 @@ async function buildPlugin(entry, previousPlugin) {
 
 /**
  * 能力由 contributes 推导，作者无法自述：
- * 只有 themes → theme；只有 cardTypes → card；两者都有 → 两个都返回。
+ * themes → theme；cardTypes → card；orb → orb（可叠加）。
  */
 function capabilitiesOf(summary) {
   if (!summary?.contributes) return [];
-  const { themes = 0, cardTypes = 0 } = summary.contributes;
+  const { themes = 0, cardTypes = 0, orb = 0 } = summary.contributes;
   const caps = [];
   if (themes > 0 && CAPABILITY_IDS.includes('theme')) caps.push('theme');
   if (cardTypes > 0 && CAPABILITY_IDS.includes('card')) caps.push('card');
+  if (orb > 0 && CAPABILITY_IDS.includes('orb')) caps.push('orb');
   return caps;
 }
 
 /** 落位集合：本版宿主只实现 right，未声明按 auto（宿主当 right 处理） */
 function placementsOf(summary) {
-  // 纯主题包没有卡片，落位无意义
+  // 纯主题包 / 纯悬浮球皮肤没有卡片，落位无意义
   if (!summary?.contributes?.cardTypes) return [];
   const declared = Array.isArray(summary.placements) ? summary.placements : [];
   if (declared.length === 0) return ['auto'];

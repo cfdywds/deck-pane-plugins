@@ -1,6 +1,6 @@
 {
   "name": "@deckpane/plugin-clipboard",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Text and image clipboard history with search, pinning and quota cleanup.",
   "license": "MIT",
   "author": "Deck Pane",

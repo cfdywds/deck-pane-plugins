@@ -1,0 +1,806 @@
+/* 环形菜单悬浮球皮肤（@deckpane/orb-radial）
+ *
+ * 约定：
+ * 1. 所有选择器都以 .td-orb-skin-deckpane-orb-radial 开头，不污染宿主样式；
+ * 2. 颜色只用 --td-* 主题令牌，跟随明暗主题与卡片透明度；
+ * 3. 尺寸/半径/间距可通过 --orb-radial-* 局部变量覆盖（见 DETAIL.md）；
+ * 4. 动效只用 transform / opacity，减少合成层重绘。
+ */
+
+/* ---------- 根节点：52×52 锚点（球体所在位置） ---------- */
+
+/* 宿主已把本类挂在 xPct/yPct 的固定定位容器内的根节点上（见 OrbPluginSkin），
+ * 这里只负责把锚点盒居中、定尺寸；不要再写 position: fixed / left: 50%，否则会脱离宿主定位。 */
+.td-orb-skin-deckpane-orb-radial {
+  position: relative;
+  width: var(--orb-radial-ball-size, 52px);
+  height: var(--orb-radial-ball-size, 52px);
+  transform: translate(-50%, -50%);
+  z-index: 72;
+  color: var(--td-text-primary);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.2;
+  user-select: none;
+  pointer-events: none;
+  /* 动作环命中盒的额外半径：收起时 0，展开时放大到能覆盖整圈按钮 */
+  --orb-radial-actions-pad: 0px;
+}
+
+/* 模板根节点与宿主根节点同名（契约要求同一作用域前缀）：嵌套时把几何交给宿主那一层，
+ * 避免重复 translate(-50%, -50%) 造成 26px 偏移 */
+.td-orb-skin-deckpane-orb-radial .td-orb-skin-deckpane-orb-radial {
+  position: static;
+  width: 100%;
+  height: 100%;
+  transform: none;
+}
+
+/* 展开时扩大动作容器的命中盒（宿主按节点 getBoundingClientRect 上报命中区域），
+ * 按钮用同一个变量反向偏移，视觉位置不变 */
+.td-orb-skin-deckpane-orb-radial:hover,
+.td-orb-skin-deckpane-orb-radial[data-orb-open="true"],
+.td-orb-skin-deckpane-orb-radial[class~="is-open"] {
+  --orb-radial-actions-pad: 84px;
+}
+
+.td-orb-skin-deckpane-orb-radial button {
+  font: inherit;
+  color: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+}
+
+.td-orb-skin-deckpane-orb-radial button:focus-visible {
+  outline: 2px solid var(--td-accent);
+  outline-offset: 2px;
+}
+
+/* ---------- 悬停热区桥：展开时接管球体与面板之间的空隙 ---------- */
+
+.td-orb-skin-deckpane-orb-radial__bridge {
+  position: absolute;
+  top: -96px;
+  left: -96px;
+  width: 446px;
+  height: 236px;
+  pointer-events: none;
+}
+
+.td-orb-skin-deckpane-orb-radial:hover .td-orb-skin-deckpane-orb-radial__bridge,
+.td-orb-skin-deckpane-orb-radial[data-orb-open="true"] .td-orb-skin-deckpane-orb-radial__bridge {
+  pointer-events: auto;
+}
+
+/* ---------- 装饰圆环 ---------- */
+
+.td-orb-skin-deckpane-orb-radial__ring {
+  position: absolute;
+  left: -46px;
+  top: -46px;
+  width: 144px;
+  height: 144px;
+  border-radius: 50%;
+  border: 1px solid var(--td-orb-ring-glow, rgb(var(--td-accent-rgb) / 0.32));
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.75);
+  transition: opacity 160ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.td-orb-skin-deckpane-orb-radial:hover .td-orb-skin-deckpane-orb-radial__ring,
+.td-orb-skin-deckpane-orb-radial[data-orb-open="true"] .td-orb-skin-deckpane-orb-radial__ring {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* ---------- 球体 ---------- */
+
+.td-orb-skin-deckpane-orb-radial__ball {
+  position: relative;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--td-accent) 45%, var(--td-card-border));
+  background: radial-gradient(
+    circle at 32% 28%,
+    rgb(var(--td-card-rgb) / 0.96),
+    color-mix(in srgb, var(--td-accent) 16%, rgb(var(--td-card-rgb) / 0.9)) 72%,
+    color-mix(in srgb, var(--td-accent) 28%, rgb(var(--td-card-rgb) / 0.88))
+  );
+  color: var(--td-accent);
+  box-shadow:
+    0 0 0 4px rgb(var(--td-accent-rgb) / 0.16),
+    0 10px 26px rgb(var(--td-scrim-rgb) / 0.22),
+    inset 0 1px 2px rgb(var(--td-card-rgb) / 0.55);
+  cursor: grab;
+  pointer-events: auto;
+  transition: transform 150ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.td-orb-skin-deckpane-orb-radial__ball:hover,
+.td-orb-skin-deckpane-orb-radial:hover .td-orb-skin-deckpane-orb-radial__ball,
+.td-orb-skin-deckpane-orb-radial[data-orb-open="true"] .td-orb-skin-deckpane-orb-radial__ball {
+  transform: scale(1.045);
+  box-shadow:
+    0 0 0 5px rgb(var(--td-accent-rgb) / 0.22),
+    0 12px 28px rgb(var(--td-scrim-rgb) / 0.26),
+    inset 0 1px 2px rgb(var(--td-card-rgb) / 0.6);
+}
+
+.td-orb-skin-deckpane-orb-radial__ball:active {
+  cursor: grabbing;
+}
+
+.td-orb-skin-deckpane-orb-radial__ball-icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
+}
+
+.td-orb-skin-deckpane-orb-radial__ball-icon > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.td-orb-skin-deckpane-orb-radial__badge {
+  position: absolute;
+  top: -4px;
+  right: -8px;
+  min-width: 28px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--td-accent);
+  color: var(--td-on-accent);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 3px 8px rgb(var(--td-accent-rgb) / 0.35);
+  pointer-events: none;
+}
+
+/* ---------- 收起态：页名 + 页码点 ---------- */
+
+.td-orb-skin-deckpane-orb-radial__caption {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+  transition: opacity 140ms ease;
+}
+
+.td-orb-skin-deckpane-orb-radial__caption-name {
+  max-width: 148px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--td-card-border);
+  background: rgb(var(--td-card-rgb) / var(--td-modal-alpha, 0.92));
+  color: var(--td-text-primary);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 4px 12px rgb(var(--td-scrim-rgb) / 0.14);
+}
+
+.td-orb-skin-deckpane-orb-radial__dots {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  pointer-events: auto;
+}
+
+/* 宿主没渲染点时容器保持空，直接收起占位 */
+.td-orb-skin-deckpane-orb-radial__dots:empty {
+  display: none;
+}
+
+/* 宿主渲染的点（建议用 aria-current="page" 标记当前页） */
+.td-orb-skin-deckpane-orb-radial__dots > * {
+  display: block;
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgb(var(--td-card-rgb) / 0.8);
+  box-shadow: 0 1px 3px rgb(var(--td-scrim-rgb) / 0.3);
+  cursor: pointer;
+  transition: width 150ms ease, background-color 150ms ease;
+}
+
+.td-orb-skin-deckpane-orb-radial__dots > [aria-current="page"],
+.td-orb-skin-deckpane-orb-radial__dots > [aria-selected="true"],
+.td-orb-skin-deckpane-orb-radial__dots > [data-active="true"] {
+  width: 14px;
+  background: var(--td-accent);
+}
+
+.td-orb-skin-deckpane-orb-radial:hover .td-orb-skin-deckpane-orb-radial__caption,
+.td-orb-skin-deckpane-orb-radial[data-orb-open="true"] .td-orb-skin-deckpane-orb-radial__caption {
+  opacity: 0;
+}
+
+/* ---------- 五个动作：绕球心散开成环 ---------- */
+
+.td-orb-skin-deckpane-orb-radial__actions {
+  position: absolute;
+  inset: calc(-1 * var(--orb-radial-actions-pad, 0px));
+  z-index: 6;
+  pointer-events: none;
+}
+
+.td-orb-skin-deckpane-orb-radial__action {
+  position: absolute;
+  left: calc(
+    (var(--orb-radial-ball-size, 52px) - var(--orb-radial-action-size, 36px)) / 2 +
+      var(--orb-radial-actions-pad, 0px)
+  );
+  top: calc(
+    (var(--orb-radial-ball-size, 52px) - var(--orb-radial-action-size, 36px)) / 2 +
+      var(--orb-radial-actions-pad, 0px)
+  );
+  width: var(--orb-radial-action-size, 36px);
+  height: var(--orb-radial-action-size, 36px);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--td-card-border);
+  background: rgb(var(--td-card-rgb) / var(--td-modal-alpha, 0.92));
+  color: var(--td-text-primary);
+  box-shadow: 0 6px 18px rgb(var(--td-scrim-rgb) / 0.16);
+  cursor: pointer;
+  pointer-events: none;
+  opacity: 0;
+  /* 收起态停在 82% 圈位再 scale 缩小：展开时从圈位滑出，
+   * 而不是全部叠在球心上（否则指针停在球上时，动画起点的按钮会“粘住” hover） */
+  transform: translate3d(
+      calc(var(--orb-radial-dx, 0px) * 0.82),
+      calc(var(--orb-radial-dy, 0px) * 0.82),
+      0
+    )
+    scale(0.6);
+  transition:
+    transform 170ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 150ms ease,
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+  transition-delay: var(--orb-radial-delay, 0ms);
+}
+
+.td-orb-skin-deckpane-orb-radial:hover .td-orb-skin-deckpane-orb-radial__action,
+.td-orb-skin-deckpane-orb-radial[data-orb-open="true"] .td-orb-skin-deckpane-orb-radial__action,
+.td-orb-skin-deckpane-orb-radial__action:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate3d(var(--orb-radial-dx, 0px), var(--orb-radial-dy, 0px), 0) scale(1);
+}
+
+.td-orb-skin-deckpane-orb-radial__action:hover,
+.td-orb-skin-deckpane-orb-radial__action:focus-visible {
+  background: var(--td-accent);
+  border-color: var(--td-accent);
+  color: var(--td-on-accent);
+}
+
+/* 环形上的极坐标落点（半径 64px，角度取自宿主原实现：-90° / -18° / 54° / 126° / 198°） */
+.td-orb-skin-deckpane-orb-radial__action--new-card {
+  --orb-radial-dx: 0px;
+  --orb-radial-dy: calc(var(--orb-radial-ring-gap, 64px) * -1);
+  --orb-radial-delay: 0ms;
+}
+
+.td-orb-skin-deckpane-orb-radial__action--align-desktop {
+  --orb-radial-dx: calc(var(--orb-radial-ring-gap, 64px) * 0.951);
+  --orb-radial-dy: calc(var(--orb-radial-ring-gap, 64px) * -0.309);
+  --orb-radial-delay: 15ms;
+}
+
+.td-orb-skin-deckpane-orb-radial__action--open-settings {
+  --orb-radial-dx: calc(var(--orb-radial-ring-gap, 64px) * 0.588);
+  --orb-radial-dy: calc(var(--orb-radial-ring-gap, 64px) * 0.809);
+  --orb-radial-delay: 30ms;
+}
+
+.td-orb-skin-deckpane-orb-radial__action--toggle-hide-all {
+  --orb-radial-dx: calc(var(--orb-radial-ring-gap, 64px) * -0.588);
+  --orb-radial-dy: calc(var(--orb-radial-ring-gap, 64px) * 0.809);
+  --orb-radial-delay: 45ms;
+}
+
+.td-orb-skin-deckpane-orb-radial__action--cycle-theme {
+  --orb-radial-dx: calc(var(--orb-radial-ring-gap, 64px) * -0.951);
+  --orb-radial-dy: calc(var(--orb-radial-ring-gap, 64px) * -0.309);
+  --orb-radial-delay: 60ms;
+}
+
+.td-orb-skin-deckpane-orb-radial__action-icon {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+
+.td-orb-skin-deckpane-orb-radial__action-icon > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* 动作名：宿主注入的中文名，悬停时浮在按钮外侧 */
+.td-orb-skin-deckpane-orb-radial__action-label {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--td-card-border);
+  background: rgb(var(--td-card-rgb) / var(--td-modal-alpha, 0.92));
+  color: var(--td-text-primary);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgb(var(--td-scrim-rgb) / 0.18);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.td-orb-skin-deckpane-orb-radial__action-label:empty {
+  display: none;
+}
+
+.td-orb-skin-deckpane-orb-radial__action:hover .td-orb-skin-deckpane-orb-radial__action-label,
+.td-orb-skin-deckpane-orb-radial__action:focus-visible .td-orb-skin-deckpane-orb-radial__action-label {
+  opacity: 1;
+}
+
+/* ---------- 右侧堆叠页卡面板 ---------- */
+
+.td-orb-skin-deckpane-orb-radial__panel {
+  position: absolute;
+  top: var(--orb-radial-panel-top, -76px);
+  left: calc(100% + var(--orb-radial-panel-gap, 60px));
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+  width: var(--orb-radial-panel-width, 228px);
+  padding: 10px;
+  border-radius: var(--orb-radial-panel-radius, 18px);
+  border: 1px solid var(--td-card-border);
+  background: rgb(var(--td-card-rgb) / var(--td-modal-alpha, 0.92));
+  color: var(--td-text-primary);
+  box-shadow: 0 14px 34px rgb(var(--td-scrim-rgb) / 0.22);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate3d(-12px, 0, 0) scale(0.96);
+  transition:
+    opacity 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 180ms;
+}
+
+.td-orb-skin-deckpane-orb-radial:hover .td-orb-skin-deckpane-orb-radial__panel,
+.td-orb-skin-deckpane-orb-radial[data-orb-open="true"] .td-orb-skin-deckpane-orb-radial__panel,
+.td-orb-skin-deckpane-orb-radial[class~="is-open"] .td-orb-skin-deckpane-orb-radial__panel,
+.td-orb-skin-deckpane-orb-radial__panel:focus-within {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition-delay: 0s;
+}
+
+/* 宿主用 hidden 属性收起面板（OrbPluginSkin）：必须真正 display: none，
+ * 否则隐藏状态仍会留下一个不可见但参与命中上报的矩形 */
+.td-orb-skin-deckpane-orb-radial [data-orb="panel"][hidden] {
+  display: none;
+}
+
+/* pager 容器不参与布局：四个按钮按语义留在头部与底部 */
+.td-orb-skin-deckpane-orb-radial__pager {
+  display: contents;
+}
+
+.td-orb-skin-deckpane-orb-radial__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.td-orb-skin-deckpane-orb-radial__head-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--td-text-muted);
+}
+
+.td-orb-skin-deckpane-orb-radial__nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.td-orb-skin-deckpane-orb-radial__counter {
+  margin-right: 2px;
+  color: var(--td-accent);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.td-orb-skin-deckpane-orb-radial__nav-btn {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--td-text-primary);
+  cursor: pointer;
+}
+
+.td-orb-skin-deckpane-orb-radial__nav-btn:hover:not(:disabled) {
+  background: var(--td-item-bg);
+}
+
+.td-orb-skin-deckpane-orb-radial__nav-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.td-orb-skin-deckpane-orb-radial__meta {
+  margin-top: -2px;
+  font-size: 10px;
+  color: var(--td-text-muted);
+}
+
+.td-orb-skin-deckpane-orb-radial__stage {
+  position: relative;
+  width: 100%;
+  height: var(--orb-radial-stage-height, 108px);
+}
+
+/* ---------- 页卡（repeat 模板克隆出来的节点，堆叠位移由宿主内联写入） ---------- */
+
+.td-orb-skin-deckpane-orb-radial__page {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-sizing: border-box;
+  width: var(--orb-radial-page-width, 138px);
+  height: var(--orb-radial-page-height, 102px);
+  padding: 8px;
+  border-radius: 14px;
+  border: 1.5px solid var(--td-card-border);
+  background: var(--td-item-bg);
+  color: var(--td-text-primary);
+  box-shadow: 0 8px 20px rgb(var(--td-scrim-rgb) / 0.14);
+  cursor: pointer;
+  /* 堆叠位移的兜底：宿主若按页序内联写 transform / opacity / z-index，以内联值为准 */
+  --orb-radial-stack-x: 0px;
+  --orb-radial-stack-y: 0px;
+  --orb-radial-stack-scale: 1;
+  --orb-radial-stack-alpha: 1;
+  --orb-radial-stack-z: 20;
+  transform: translate3d(var(--orb-radial-stack-x), var(--orb-radial-stack-y), 0)
+    scale(var(--orb-radial-stack-scale));
+  opacity: var(--orb-radial-stack-alpha);
+  z-index: var(--orb-radial-stack-z);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease, border-color 150ms ease;
+}
+
+/* 页数上限 4（宿主 MAX_DESKTOP_PAGES），按宿主编在克隆节点上的 data-page 排静态扇形 */
+.td-orb-skin-deckpane-orb-radial__page[data-page="0"] {
+  --orb-radial-stack-x: 0px;
+  --orb-radial-stack-y: 0px;
+  --orb-radial-stack-scale: 1;
+  --orb-radial-stack-alpha: 1;
+  --orb-radial-stack-z: 24;
+}
+
+.td-orb-skin-deckpane-orb-radial__page[data-page="1"] {
+  --orb-radial-stack-x: 28px;
+  --orb-radial-stack-y: 3px;
+  --orb-radial-stack-scale: 0.93;
+  --orb-radial-stack-alpha: 0.86;
+  --orb-radial-stack-z: 23;
+}
+
+.td-orb-skin-deckpane-orb-radial__page[data-page="2"] {
+  --orb-radial-stack-x: 56px;
+  --orb-radial-stack-y: 6px;
+  --orb-radial-stack-scale: 0.86;
+  --orb-radial-stack-alpha: 0.7;
+  --orb-radial-stack-z: 22;
+}
+
+.td-orb-skin-deckpane-orb-radial__page[data-page="3"] {
+  --orb-radial-stack-x: 84px;
+  --orb-radial-stack-y: 9px;
+  --orb-radial-stack-scale: 0.84;
+  --orb-radial-stack-alpha: 0.55;
+  --orb-radial-stack-z: 21;
+}
+
+/* 当前页永远在最前、回到原点 */
+.td-orb-skin-deckpane-orb-radial__page[data-orb-state="current"] {
+  --orb-radial-stack-x: 0px;
+  --orb-radial-stack-y: 0px;
+  --orb-radial-stack-scale: 1;
+  --orb-radial-stack-alpha: 1;
+  --orb-radial-stack-z: 30;
+}
+
+/* 宿主写入 data-orb-state="current|auto|empty" 后由 CSS 响应，不需要脚本 */
+.td-orb-skin-deckpane-orb-radial__page[data-orb-state="current"] {
+  border-color: var(--td-accent);
+  box-shadow: 0 10px 24px rgb(var(--td-accent-rgb) / 0.24);
+}
+
+.td-orb-skin-deckpane-orb-radial__page-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-height: 14px;
+  font-size: 10px;
+}
+
+.td-orb-skin-deckpane-orb-radial__page-num {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.72;
+}
+
+.td-orb-skin-deckpane-orb-radial__page-check {
+  display: none;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--td-accent);
+  color: var(--td-on-accent);
+  font-size: 9px;
+  line-height: 1;
+}
+
+.td-orb-skin-deckpane-orb-radial__page[data-orb-state="current"] .td-orb-skin-deckpane-orb-radial__page-check {
+  display: grid;
+}
+
+.td-orb-skin-deckpane-orb-radial__page-auto {
+  display: none;
+  padding: 1px 5px;
+  border-radius: 999px;
+  border: 1px solid var(--td-card-border);
+  color: var(--td-text-muted);
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+.td-orb-skin-deckpane-orb-radial__page[data-orb-state="auto"] .td-orb-skin-deckpane-orb-radial__page-auto {
+  display: inline-block;
+}
+
+.td-orb-skin-deckpane-orb-radial__page-thumb {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 46px;
+  border-radius: 7px;
+  background: rgb(var(--td-scrim-rgb) / 0.08);
+  overflow: hidden;
+}
+
+.td-orb-skin-deckpane-orb-radial__page-thumb > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.td-orb-skin-deckpane-orb-radial__page-name {
+  width: 100%;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 宿主双击页名换成的内联 input（OrbPluginSkin.startInlineRename） */
+.td-orb-skin-deckpane-orb-radial__page-name [data-orb-rename-input] {
+  box-sizing: border-box;
+  padding: 1px 4px;
+  border: 1px solid var(--td-accent);
+  border-radius: 6px;
+  background: var(--td-card-bg);
+  color: var(--td-text-primary);
+  font: inherit;
+  outline: none;
+}
+
+/* ---------- 底部：新增 / 删除页 ---------- */
+
+.td-orb-skin-deckpane-orb-radial__foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.td-orb-skin-deckpane-orb-radial__add {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px dashed rgb(var(--td-accent-rgb) / 0.45);
+  background: transparent;
+  color: var(--td-accent);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.td-orb-skin-deckpane-orb-radial__add:hover:not(:disabled) {
+  background: rgb(var(--td-accent-rgb) / 0.1);
+}
+
+.td-orb-skin-deckpane-orb-radial__add:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.td-orb-skin-deckpane-orb-radial__add-icon {
+  display: grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+}
+
+.td-orb-skin-deckpane-orb-radial__add-icon > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.td-orb-skin-deckpane-orb-radial__remove {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid var(--td-card-border);
+  background: var(--td-item-bg);
+  color: var(--td-text-primary);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color 120ms ease;
+}
+
+.td-orb-skin-deckpane-orb-radial__remove:hover {
+  border-color: var(--td-accent);
+}
+
+/* ---------- 宿主 is-open 状态（沿用宿主既有开合类名，不动宿主约定） ----------
+ * 宿主原有组件用根节点上的 is-open 表示「点开后钉住」；这里用 [class~="is-open"]
+ * 匹配，避免在皮肤里新增非本前缀的类名。没有该状态时下面的 :hover 推断仍然生效。
+ */
+
+.td-orb-skin-deckpane-orb-radial[class~="is-open"] .td-orb-skin-deckpane-orb-radial__panel {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition-delay: 0s;
+}
+
+.td-orb-skin-deckpane-orb-radial[class~="is-open"] .td-orb-skin-deckpane-orb-radial__action {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate3d(var(--orb-radial-dx, 0px), var(--orb-radial-dy, 0px), 0) scale(1);
+}
+
+.td-orb-skin-deckpane-orb-radial[class~="is-open"] .td-orb-skin-deckpane-orb-radial__ring {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.td-orb-skin-deckpane-orb-radial[class~="is-open"] .td-orb-skin-deckpane-orb-radial__bridge {
+  pointer-events: auto;
+}
+
+.td-orb-skin-deckpane-orb-radial[class~="is-open"] .td-orb-skin-deckpane-orb-radial__caption {
+  opacity: 0;
+}
+
+.td-orb-skin-deckpane-orb-radial[class~="is-open"] .td-orb-skin-deckpane-orb-radial__ball {
+  transform: scale(1.045);
+}
+
+/* ---------- 宿主显式开合状态（可选钩子） ----------
+ * 契约里没有展开态属性，皮肤默认用 :hover / :focus-within 推断；
+ * 宿主若需要在光标仍停留时强制收起（例如动作执行完），可以在根节点写
+ * data-orb-open="false"；写 true 也表示展开。false 放在最后，覆盖上面的悬停推断。
+ */
+
+.td-orb-skin-deckpane-orb-radial[data-orb-open="false"] {
+  --orb-radial-actions-pad: 0px;
+}
+
+.td-orb-skin-deckpane-orb-radial[data-orb-open="false"] .td-orb-skin-deckpane-orb-radial__panel {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate3d(-12px, 0, 0) scale(0.96);
+  transition-delay: 0s;
+}
+
+.td-orb-skin-deckpane-orb-radial[data-orb-open="false"] .td-orb-skin-deckpane-orb-radial__action {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(
+      calc(var(--orb-radial-dx, 0px) * 0.82),
+      calc(var(--orb-radial-dy, 0px) * 0.82),
+      0
+    )
+    scale(0.6);
+}
+
+.td-orb-skin-deckpane-orb-radial[data-orb-open="false"] .td-orb-skin-deckpane-orb-radial__ring {
+  opacity: 0;
+  transform: scale(0.75);
+}
+
+.td-orb-skin-deckpane-orb-radial[data-orb-open="false"] .td-orb-skin-deckpane-orb-radial__bridge {
+  pointer-events: none;
+}
+
+.td-orb-skin-deckpane-orb-radial[data-orb-open="false"] .td-orb-skin-deckpane-orb-radial__caption {
+  opacity: 1;
+}
+
+/* ---------- 动效降级 ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .td-orb-skin-deckpane-orb-radial__ring,
+  .td-orb-skin-deckpane-orb-radial__panel,
+  .td-orb-skin-deckpane-orb-radial__action,
+  .td-orb-skin-deckpane-orb-radial__page {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+}

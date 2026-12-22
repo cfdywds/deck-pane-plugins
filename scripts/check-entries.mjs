@@ -99,6 +99,51 @@ async function checkPackage(entry) {
   rows.push([entry.name, target, manifestResult.summary?.id ?? '-', maintainers.length, `${(pkg.unpackedBytes / 1024).toFixed(0)} KB`]);
 }
 
+/**
+ * 悬浮球皮肤资源自检：模板/样式/令牌必须存在且进 files 白名单；
+ * 模板里不允许出现 <script> / on* / <iframe> 等宿主会剥离的内容。
+ */
+const ORB_FORBIDDEN_IN_HTML = [
+  [/<script\b/i, '<script>'],
+  [/<iframe\b/i, '<iframe>'],
+  [/<object\b/i, '<object>'],
+  [/<embed\b/i, '<embed>'],
+  [/\son[a-z]+\s*=/i, 'on* 事件属性'],
+];
+
+function checkOrbContribution(slug, orb, shipped) {
+  if (!orb || typeof orb !== 'object' || Array.isArray(orb)) return;
+  const pluginRoot = path.join(ROOT, 'plugins', slug);
+  for (const key of ['entry', 'css', 'tokens']) {
+    const rel = orb[key];
+    if (typeof rel !== 'string' || !rel.trim()) continue;
+    if (!shipped.some((item) => rel === item || rel.startsWith(`${item}/`))) {
+      errors.push(`plugins/${slug}: files 没包含 ${rel}，悬浮球资源不会进 npm 包`);
+    }
+    if (!fs.existsSync(path.join(pluginRoot, rel))) {
+      errors.push(`plugins/${slug}: manifest 引用的 ${rel} 不存在`);
+    }
+  }
+
+  if (typeof orb.entry !== 'string' || !orb.entry.trim()) return;
+  const entryPath = path.join(pluginRoot, orb.entry);
+  if (!fs.existsSync(entryPath)) return;
+  const html = fs.readFileSync(entryPath, 'utf8');
+  // 注释里可能提到 <script> 等字样，扫描前先去掉注释
+  const markup = html.replace(/<!--[\s\S]*?-->/g, '');
+  for (const [pattern, label] of ORB_FORBIDDEN_IN_HTML) {
+    if (pattern.test(markup)) {
+      errors.push(`plugins/${slug}: ${orb.entry} 含 ${label}，宿主会剥离；悬浮球皮肤只能 HTML + CSS`);
+    }
+  }
+  if (!markup.includes('data-orb')) {
+    errors.push(`plugins/${slug}: ${orb.entry} 没有任何 data-orb 绑定，宿主无法挂行为`);
+  }
+  if (!/<template[^>]*data-orb-repeat="pages"/i.test(markup)) {
+    errors.push(`plugins/${slug}: ${orb.entry} 必须用 <template data-orb-repeat="pages"> 声明页卡模板`);
+  }
+}
+
 async function main() {
   const loaded = loadEntries(ROOT);
   if (loaded.length === 0) {
@@ -188,6 +233,7 @@ async function main() {
         warnings.push(`plugins/${dir.name}: ${entry} 还不存在（先跑 npm run build -w ${pkgJson.name}）`);
       }
     }
+    checkOrbContribution(dir.name, contributes.orb, shipped);
 
     if (!fs.existsSync(path.join(pluginsDir, dir.name, 'icon.png'))) {
       warnings.push(`plugins/${dir.name}: 缺少 icon.png`);

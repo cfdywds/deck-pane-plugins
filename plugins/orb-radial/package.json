@@ -1,0 +1,20 @@
+{
+  "name": "@deckpane/orb-radial",
+  "version": "1.0.0",
+  "description": "环形菜单悬浮球：五个动作散开成环，右侧堆叠工作区页卡，纯 HTML + CSS 皮肤。",
+  "license": "MIT",
+  "author": "Deck Pane",
+  "keywords": [
+    "deckpane-plugin",
+    "orb",
+    "skin"
+  ],
+  "files": [
+    "manifest.json",
+    "orb.html",
+    "orb.css",
+    "orb.tokens.json",
+    "icon.png",
+    "DETAIL.md"
+  ]
+}

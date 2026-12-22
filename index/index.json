@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "generatedAt": "2026-12-11T03:41:27.820Z",
+  "generatedAt": "2026-12-21T08:45:03.089Z",
   "generator": "deck-pane-plugins",
   "tags": [
     {
@@ -131,22 +131,85 @@
         "auto"
       ],
       "apiVersion": "1.0",
+      "permissions": [
+        "bus.publish",
+        "bus.subscribe"
+      ],
+      "contributes": {
+        "themes": 0,
+        "cardTypes": 1,
+        "orb": 0
+      },
+      "hasBusContract": true,
+      "hostRequires": "*",
+      "defaultVersion": "0.2.0",
+      "versions": [
+        {
+          "version": "0.2.0",
+          "publishedAt": "2026-12-21T08:03:49.341Z",
+          "integrity": "sha512-TaMch2nLtUh7zbYqCkQ1JoNxtkPBGU6YWlZeotl02xKKmw1ga1lOZjbsGRKmL9EMvBjx+tXUaJfN3dHEcbA0PQ==",
+          "tarball": "https://registry.npmjs.org/@deckpane/demo-card/-/demo-card-0.2.0.tgz",
+          "deprecated": false,
+          "permissions": [
+            "bus.publish",
+            "bus.subscribe"
+          ],
+          "pluginId": "custom.demo_card"
+        }
+      ],
+      "yanked": false
+    },
+    {
+      "name": "@deckpane/orb-radial",
+      "pluginId": "deckpane.orb-radial",
+      "title": {
+        "zh": "环形菜单悬浮球",
+        "en": "Radial Orb Menu"
+      },
+      "description": {
+        "zh": "五个动作散开成环、右侧堆叠工作区页卡的悬浮球皮肤，跟随明暗主题与卡片透明度。",
+        "en": "An orb skin with five radial actions and a stacked workspace page panel, following the active theme."
+      },
+      "author": "Deck Pane",
+      "maintainer": "lylyuanliang",
+      "repository": "https://github.com/lylyuanliang/deck-pane-plugins/tree/main/plugins/orb-radial",
+      "license": "MIT",
+      "tags": [
+        "theme",
+        "ui",
+        "minimal"
+      ],
+      "keywords": [
+        "orb",
+        "radial",
+        "launcher",
+        "skin"
+      ],
+      "icon": "icon.png",
+      "screenshots": [],
+      "capabilities": [
+        "orb"
+      ],
+      "placements": [],
+      "apiVersion": "1.0",
       "permissions": [],
       "contributes": {
         "themes": 0,
-        "cardTypes": 1
+        "cardTypes": 0,
+        "orb": 1
       },
+      "hasBusContract": false,
       "hostRequires": "*",
-      "defaultVersion": "0.1.1",
+      "defaultVersion": "1.0.0",
       "versions": [
         {
-          "version": "0.1.1",
-          "publishedAt": "2026-12-11T03:38:30.284Z",
-          "integrity": "sha512-qjZe9bnrEuv5S9ywoaLyVKFwiS+j06Wzhz4oP6IqZ1Ti7/Z0a+qGVNRFTmqsReZtnQO2seZGpj1bhrHtAdkXsQ==",
-          "tarball": "https://registry.npmjs.org/@deckpane/demo-card/-/demo-card-0.1.1.tgz",
+          "version": "1.0.0",
+          "publishedAt": "2026-12-11T15:29:07.920Z",
+          "integrity": "sha512-/NRs1wGpgXGpisBn8foGvv5lutf5FdztkXgHB3hpOW6pFcamz7lZinYpGgFsoL835RAS/NXHPuTmHOy5ujzkVw==",
+          "tarball": "https://registry.npmjs.org/@deckpane/orb-radial/-/orb-radial-1.0.0.tgz",
           "deprecated": false,
           "permissions": [],
-          "pluginId": "custom.demo_card"
+          "pluginId": "deckpane.orb-radial"
         }
       ],
       "yanked": false
@@ -190,22 +253,26 @@
       ],
       "apiVersion": "1.0",
       "permissions": [
+        "bus.publish",
         "system.stats"
       ],
       "contributes": {
         "themes": 0,
-        "cardTypes": 1
+        "cardTypes": 1,
+        "orb": 0
       },
+      "hasBusContract": true,
       "hostRequires": "*",
-      "defaultVersion": "1.0.1",
+      "defaultVersion": "1.1.0",
       "versions": [
         {
-          "version": "1.0.1",
-          "publishedAt": "2026-12-11T03:40:11.147Z",
-          "integrity": "sha512-dO8EOuI6DBp8doc1rtS6/jxnTNSo6yOWFt4dqQk4FJz+OkUHxvKWxOyU3mtB1XYEzrfB43WQbFTl9t3sK2EA6A==",
-          "tarball": "https://registry.npmjs.org/@deckpane/pixel-buddy/-/pixel-buddy-1.0.1.tgz",
+          "version": "1.1.0",
+          "publishedAt": "2026-12-21T08:04:50.010Z",
+          "integrity": "sha512-PgB747dVan+dMbKwAfZJEYeulQ/fs4j3QKxD+h3/jeQdXHrbqrsgDETl5Uk+2tROAoIO4L6WoKtqmqfTVqUCbA==",
+          "tarball": "https://registry.npmjs.org/@deckpane/pixel-buddy/-/pixel-buddy-1.1.0.tgz",
           "deprecated": false,
           "permissions": [
+            "bus.publish",
             "system.stats"
           ],
           "pluginId": "custom.pixel-buddy"
@@ -255,16 +322,18 @@
       ],
       "contributes": {
         "themes": 0,
-        "cardTypes": 1
+        "cardTypes": 1,
+        "orb": 0
       },
+      "hasBusContract": true,
       "hostRequires": "*",
-      "defaultVersion": "1.0.1",
+      "defaultVersion": "1.1.0",
       "versions": [
         {
-          "version": "1.0.1",
-          "publishedAt": "2026-12-11T03:36:27.269Z",
-          "integrity": "sha512-Vo907ybiNf77INw4ZrRccjXqDqGKRB1CpMLoG8anpZ6OzX9iBvYkVlZncnL6AKCS8PST610f9Sd1V39U2jE85g==",
-          "tarball": "https://registry.npmjs.org/@deckpane/plugin-clipboard/-/plugin-clipboard-1.0.1.tgz",
+          "version": "1.1.0",
+          "publishedAt": "2026-12-21T07:59:42.106Z",
+          "integrity": "sha512-2tMN/JVyj0u+u7KIdfE+9wgCa17O8pve6NsEjPHWprmvrE62byCKW8Ai4eChdHyokoTJMKgl1weziCwjItoBfg==",
+          "tarball": "https://registry.npmjs.org/@deckpane/plugin-clipboard/-/plugin-clipboard-1.1.0.tgz",
           "deprecated": false,
           "permissions": [
             "clipboard.read",
@@ -316,16 +385,18 @@
       ],
       "contributes": {
         "themes": 0,
-        "cardTypes": 1
+        "cardTypes": 1,
+        "orb": 0
       },
+      "hasBusContract": true,
       "hostRequires": "*",
-      "defaultVersion": "1.0.1",
+      "defaultVersion": "1.1.0",
       "versions": [
         {
-          "version": "1.0.1",
-          "publishedAt": "2026-12-11T03:38:40.066Z",
-          "integrity": "sha512-0EGeCZuMcE0vOXRP8VFD5vPfWKKS68BD40Wr42ATIynzDv7PD4/9jN+moy/F4B99MByp1c7IIh0BpA0kyOaLZQ==",
-          "tarball": "https://registry.npmjs.org/@deckpane/plugin-commands/-/plugin-commands-1.0.1.tgz",
+          "version": "1.1.0",
+          "publishedAt": "2026-12-21T08:00:46.397Z",
+          "integrity": "sha512-zMqBIVUodAro/Y5+c5+IiTV1XlmepwV1syBPwciOuNPyy76t6HSrpcpkX65P7PQGrMTproUI4ebe3PUso+Mp2Q==",
+          "tarball": "https://registry.npmjs.org/@deckpane/plugin-commands/-/plugin-commands-1.1.0.tgz",
           "deprecated": false,
           "permissions": [
             "shell.launch"
@@ -376,16 +447,18 @@
       ],
       "contributes": {
         "themes": 0,
-        "cardTypes": 2
+        "cardTypes": 2,
+        "orb": 0
       },
+      "hasBusContract": true,
       "hostRequires": "*",
-      "defaultVersion": "1.0.1",
+      "defaultVersion": "1.1.0",
       "versions": [
         {
-          "version": "1.0.1",
-          "publishedAt": "2026-12-11T03:39:00.096Z",
-          "integrity": "sha512-mDrg68Hn2Z6gk4HLdrPM+JqFG+MR/RCptFDjNOwNSvC/bdXQsfkoKlhIuQJouXQxvfdKSsyt0bd009dMi4bv4g==",
-          "tarball": "https://registry.npmjs.org/@deckpane/plugin-monitor-pomodoro/-/plugin-monitor-pomodoro-1.0.1.tgz",
+          "version": "1.1.0",
+          "publishedAt": "2026-12-21T08:03:00.336Z",
+          "integrity": "sha512-irkj4VUUo4a05+VQWyIUbHAExwCcyRoAS3U0xEW3AAVbZcFTJMimCnlkPAmwdddpaqPmp+NO4ewu07wVxl+45Q==",
+          "tarball": "https://registry.npmjs.org/@deckpane/plugin-monitor-pomodoro/-/plugin-monitor-pomodoro-1.1.0.tgz",
           "deprecated": false,
           "permissions": [
             "system.stats"
@@ -433,8 +506,10 @@
       "permissions": [],
       "contributes": {
         "themes": 4,
-        "cardTypes": 0
+        "cardTypes": 0,
+        "orb": 0
       },
+      "hasBusContract": false,
       "hostRequires": "*",
       "defaultVersion": "1.0.1",
       "versions": [

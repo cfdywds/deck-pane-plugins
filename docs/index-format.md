@@ -42,7 +42,7 @@
   "screenshots": ["screenshots/1.png"],
   "apiVersion": "1.0",
   "permissions": [],
-  "contributes": { "themes": 0, "cardTypes": 1 },
+  "contributes": { "themes": 0, "cardTypes": 1, "orb": 0 },
   "hostRequires": ">=0.2.0 <0.3.0",
   "defaultVersion": "1.0.2",
   "versions": [
@@ -64,13 +64,13 @@
 | `name` | npm 包名，安装入口 |
 | `pluginId` | 包内 `manifest.json` 的 `id`。**宿主用它做唯一键**：已安装、启用开关、升级、卸载都按它走，不是按包名 |
 | `title` / `description` | 本地化展示文案，来自 `entries/` |
-| `capabilities` | **能力**，由宿主从包内 `contributes` 推导（`theme` / `card`），作者不能自述。决定装完去哪、是否进沙箱、卸载影响面 |
+| `capabilities` | **能力**，由宿主从包内 `contributes` 推导（`theme` / `card` / `orb`），作者不能自述。决定装完去哪、是否进沙箱、卸载影响面 |
 | `tags` | **标签**，作者填写、维护者可改，1~5 个。只用于搜索与筛选，不参与任何路由判断 |
-| `placements` | **落位集合**（`right` / `left` / `auto`）。本版宿主只实现 `right`，未声明按 `auto` 处理；纯主题包为空数组 |
+| `placements` | **落位集合**（`right` / `left` / `auto`）。本版宿主只实现 `right`，未声明按 `auto` 处理；纯主题包 / 纯悬浮球皮肤为空数组 |
 | `icon` / `screenshots` | **包内相对路径**。客户端按 `<CDN>/<name>@<version>/<path>` 取（默认 jsDelivr，失败回退 npmmirror 的文件服务），不依赖我们托管图片 |
 | `apiVersion` | 包内清单的协议版本 |
 | `permissions` | 该插件声明的权限**并集**，用于安装前提示 |
-| `contributes` | 贡献点数量摘要（几个主题 / 几个卡片），列表页不下载包就能显示 |
+| `contributes` | 贡献点数量摘要（几个主题 / 几个卡片 / 是否有悬浮球皮肤），列表页不下载包就能显示 |
 | `hostRequires` | 宿主版本区间（SemVer，需带显式预发布分支，例如 `>=0.2.0-rc.1 <0.3.0-0`） |
 | `defaultVersion` | 推荐安装的版本，必须是 `versions` 里存在的、且与当前宿主兼容的最高版本 |
 | `versions[]` | 已批准、可安装的版本，按 SemVer 降序。**客户端只允许安装这个列表里的版本** |

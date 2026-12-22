@@ -1,0 +1,17 @@
+{
+  "apiVersion": "1.0",
+  "id": "deckpane.orb-radial",
+  "name": "环形菜单悬浮球",
+  "version": "1.0.0",
+  "author": "Deck Pane",
+  "permissions": [],
+  "contributes": {
+    "orb": {
+      "id": "deckpane.orb-radial",
+      "name": "环形菜单悬浮球",
+      "entry": "orb.html",
+      "css": "orb.css",
+      "tokens": "orb.tokens.json"
+    }
+  }
+}

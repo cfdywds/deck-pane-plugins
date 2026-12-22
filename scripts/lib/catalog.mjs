@@ -11,6 +11,8 @@ export const ALLOWED_PERMISSIONS = [
   'net.fetch',
   'system.stats',
   'desktop.icons',
+  'bus.subscribe',
+  'bus.publish',
 ];
 
 /**
@@ -39,7 +41,7 @@ export const TAG_IDS = TAG_VOCABULARY.map((tag) => tag.id);
  * 能力（capabilities）：由宿主从 contributes 推导，作者不能填。
  * 它决定「装完去哪」「是否进沙箱」「卸载影响面」，因此不是标签。
  */
-export const CAPABILITY_IDS = ['theme', 'card'];
+export const CAPABILITY_IDS = ['theme', 'card', 'orb'];
 
 export const UPDATE_POLICIES = ['auto-patch', 'auto-minor', 'manual'];
 

@@ -151,6 +151,11 @@ async function main() {
       }
     }
 
+    const capabilities = [];
+    if (manifest.contributes?.themes?.length) capabilities.push('theme');
+    if (manifest.contributes?.cardTypes?.length) capabilities.push('card');
+    if (manifest.contributes?.orb) capabilities.push('orb');
+
     packed.push({
       name: entry.name,
       version: found.pkg.version,
@@ -159,7 +164,7 @@ async function main() {
       file: path.basename(tarball),
       size: fs.statSync(tarball).size,
       slug: found.slug,
-      capabilities: manifest.contributes?.themes?.length ? 'theme' : 'card',
+      capabilities: capabilities.join('+') || 'card',
     });
   }
 
@@ -227,7 +232,7 @@ function renderReleaseNotes(packed, tag) {
     ...packed.map((item) => `npm install ${item.name}@${item.version}`),
     '```',
     '',
-    '**3. 手动（下载本页的 .tgz）**：解压后把含 `manifest.json` 的目录放到 `%APPDATA%\\deck-pane\\plugins\\<插件id>\\`，再回应用点「热重载插件」。完整性对照本页 `SHA256SUMS.txt`。',
+    '**3. 手动（下载本页的 .tgz）**：解压后把含 `manifest.json` 的目录放到 `<应用安装目录>\\plugins\\<插件id>\\`，再回应用点「热重载插件」。完整性对照本页 `SHA256SUMS.txt`。',
     '',
     '> 每个插件的权限、可配置项、卡片尺寸见 [插件明细](https://github.com/' + OWNER + '/deck-pane-plugins/tree/main/docs/plugins)。',
     '',
@@ -244,12 +249,12 @@ function renderInstallDoc(packed) {
     '',
     '1. 下载需要的 `.tgz`',
     '2. 解压后把里面的 `manifest.json` 所在目录整个放到 Deck Pane 的用户插件目录：',
-    '   `%APPDATA%\\deck-pane\\plugins\\<插件id>\\`',
+    '   `<应用安装目录>\\plugins\\<插件id>\\`',
     '   （也可以在设置 → 插件管理里点「热重载插件」前先放好）',
     '3. 目录结构应为：',
     '',
     '```text',
-    '%APPDATA%\\deck-pane\\plugins\\',
+    '<应用安装目录>\\plugins\\',
     '└─ <插件id>\\',
     '   ├─ manifest.json',
     '   ├─ icon.png',

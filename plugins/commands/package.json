@@ -1,6 +1,6 @@
 {
   "name": "@deckpane/plugin-commands",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Run saved commands and preview the last 20 lines, or open them in a terminal.",
   "license": "MIT",
   "author": "Deck Pane",

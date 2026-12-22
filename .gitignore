@@ -24,3 +24,6 @@ index/.cache/
 !plugins/*/dist/*.html
 
 dist-release/
+
+# 交接记录：本地恢复上下文，默认不进版本库
+docs/handoffs/

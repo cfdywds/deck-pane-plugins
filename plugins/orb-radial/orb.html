@@ -1,0 +1,221 @@
+<!--
+  环形菜单悬浮球（@deckpane/orb-radial）HTML 模板
+  - 纯 HTML：无 <script>、无 on* 事件属性、无 <iframe>，行为由宿主按 data-orb / data-orb-value 挂载
+  - 根节点固定带 class `td-orb-skin-deckpane-orb-radial`，其余类名全部以它开头
+  - <template data-orb-repeat="pages"> 与所有 data-* 属性必须原样保留（宿主只做清洗，不改结构）
+-->
+<div class="td-orb-skin-deckpane-orb-radial">
+  <!-- 悬停热区桥：仅展开时接管指针事件，避免鼠标从球体移向面板时穿过空隙导致收起 -->
+  <span class="td-orb-skin-deckpane-orb-radial__bridge" aria-hidden="true"></span>
+
+  <!-- 展开态的装饰圆环 -->
+  <span class="td-orb-skin-deckpane-orb-radial__ring" aria-hidden="true"></span>
+
+  <!-- 右侧堆叠页卡面板：展开/收起、防越界、滚轮翻页由宿主处理 -->
+  <section
+    class="td-orb-skin-deckpane-orb-radial__panel"
+    data-orb="panel"
+    aria-label="工作区页面"
+  >
+    <!-- 单一 pager 容器：上一页/下一页在头部，新增/删除页在底部，宿主一次查询即可挂全四个按钮 -->
+    <div class="td-orb-skin-deckpane-orb-radial__pager" data-orb="pager">
+      <header class="td-orb-skin-deckpane-orb-radial__head">
+        <span class="td-orb-skin-deckpane-orb-radial__head-title">工作区页面</span>
+        <span class="td-orb-skin-deckpane-orb-radial__nav">
+          <span class="td-orb-skin-deckpane-orb-radial__counter">
+            <span data-orb-value="current-page"></span>
+            <span class="td-orb-skin-deckpane-orb-radial__counter-sep">/</span>
+            <span data-orb-value="page-count"></span>
+          </span>
+          <button
+            type="button"
+            class="td-orb-skin-deckpane-orb-radial__nav-btn"
+            data-pager="prev"
+            aria-label="上一页"
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            class="td-orb-skin-deckpane-orb-radial__nav-btn"
+            data-pager="next"
+            aria-label="下一页"
+          >
+            ›
+          </button>
+        </span>
+      </header>
+
+      <div class="td-orb-skin-deckpane-orb-radial__meta">
+        <span data-orb-value="card-count" data-page="current" data-suffix=" 张卡片"></span>
+      </div>
+
+      <div class="td-orb-skin-deckpane-orb-radial__stage" data-orb="stage">
+        <template data-orb-repeat="pages">
+          <div class="td-orb-skin-deckpane-orb-radial__page" data-orb="page-card">
+            <div class="td-orb-skin-deckpane-orb-radial__page-top">
+              <span
+                class="td-orb-skin-deckpane-orb-radial__page-num"
+                data-orb-value="page-index"
+                data-format="padded"
+              ></span>
+              <span class="td-orb-skin-deckpane-orb-radial__page-check" aria-hidden="true">✓</span>
+              <span class="td-orb-skin-deckpane-orb-radial__page-auto">自动</span>
+            </div>
+            <div
+              class="td-orb-skin-deckpane-orb-radial__page-thumb"
+              data-orb-value="thumbnail"
+              data-variant="layout"
+            ></div>
+            <div class="td-orb-skin-deckpane-orb-radial__page-name" data-orb-value="page-name"></div>
+          </div>
+        </template>
+      </div>
+
+      <footer class="td-orb-skin-deckpane-orb-radial__foot">
+        <button
+          type="button"
+          class="td-orb-skin-deckpane-orb-radial__add"
+          data-pager="add"
+        >
+          <span
+            class="td-orb-skin-deckpane-orb-radial__add-icon"
+            data-orb-value="icon"
+            data-name="plus"
+            aria-hidden="true"
+          ></span>
+          <span>新增页面</span>
+        </button>
+        <button
+          type="button"
+          class="td-orb-skin-deckpane-orb-radial__remove"
+          data-pager="remove"
+          aria-label="删除当前空白页"
+          title="删除当前空白页"
+        >
+          －
+        </button>
+      </footer>
+    </div>
+  </section>
+
+  <!-- 五个动作：宿主按 data-action 执行，图标与中文名由值节点注入 -->
+  <div class="td-orb-skin-deckpane-orb-radial__actions" data-orb="actions">
+    <button
+      type="button"
+      class="td-orb-skin-deckpane-orb-radial__action td-orb-skin-deckpane-orb-radial__action--new-card"
+      data-action="new-card"
+      aria-label="新建卡片"
+    >
+      <span
+        class="td-orb-skin-deckpane-orb-radial__action-icon"
+        data-orb-value="icon"
+        data-name="plus"
+        aria-hidden="true"
+      ></span>
+      <span
+        class="td-orb-skin-deckpane-orb-radial__action-label"
+        data-orb-value="action-label"
+        data-action="new-card"
+      ></span>
+    </button>
+    <button
+      type="button"
+      class="td-orb-skin-deckpane-orb-radial__action td-orb-skin-deckpane-orb-radial__action--align-desktop"
+      data-action="align-desktop"
+      aria-label="重排紧凑布局"
+    >
+      <span
+        class="td-orb-skin-deckpane-orb-radial__action-icon"
+        data-orb-value="icon"
+        data-name="grid"
+        aria-hidden="true"
+      ></span>
+      <span
+        class="td-orb-skin-deckpane-orb-radial__action-label"
+        data-orb-value="action-label"
+        data-action="align-desktop"
+      ></span>
+    </button>
+    <button
+      type="button"
+      class="td-orb-skin-deckpane-orb-radial__action td-orb-skin-deckpane-orb-radial__action--open-settings"
+      data-action="open-settings"
+      aria-label="设置与插件中心"
+    >
+      <span
+        class="td-orb-skin-deckpane-orb-radial__action-icon"
+        data-orb-value="icon"
+        data-name="gear"
+        aria-hidden="true"
+      ></span>
+      <span
+        class="td-orb-skin-deckpane-orb-radial__action-label"
+        data-orb-value="action-label"
+        data-action="open-settings"
+      ></span>
+    </button>
+    <button
+      type="button"
+      class="td-orb-skin-deckpane-orb-radial__action td-orb-skin-deckpane-orb-radial__action--toggle-hide-all"
+      data-action="toggle-hide-all"
+      aria-label="隐藏卡片显示桌面"
+    >
+      <span
+        class="td-orb-skin-deckpane-orb-radial__action-icon"
+        data-orb-value="icon"
+        data-name="eye"
+        aria-hidden="true"
+      ></span>
+      <span
+        class="td-orb-skin-deckpane-orb-radial__action-label"
+        data-orb-value="action-label"
+        data-action="toggle-hide-all"
+      ></span>
+    </button>
+    <button
+      type="button"
+      class="td-orb-skin-deckpane-orb-radial__action td-orb-skin-deckpane-orb-radial__action--cycle-theme"
+      data-action="cycle-theme"
+      aria-label="切换主题外观"
+    >
+      <span
+        class="td-orb-skin-deckpane-orb-radial__action-icon"
+        data-orb-value="icon"
+        data-name="theme"
+        aria-hidden="true"
+      ></span>
+      <span
+        class="td-orb-skin-deckpane-orb-radial__action-label"
+        data-orb-value="action-label"
+        data-action="cycle-theme"
+      ></span>
+    </button>
+  </div>
+
+  <!-- 球体：拖拽、悬停展开、滚轮翻页全部由宿主在 data-orb="drag" 上实现 -->
+  <button
+    type="button"
+    class="td-orb-skin-deckpane-orb-radial__ball"
+    data-orb="drag"
+    aria-label="Deck Pane 悬浮球：悬停展开，拖动移动"
+  >
+    <span
+      class="td-orb-skin-deckpane-orb-radial__ball-icon"
+      data-orb-value="icon"
+      data-name="grid"
+      aria-hidden="true"
+    ></span>
+    <span class="td-orb-skin-deckpane-orb-radial__badge" data-orb-value="page-badge">1/1</span>
+  </button>
+
+  <!-- 收起态：当前页名 + 页码点（点的点击行为由宿主绑在 dots 容器上） -->
+  <div class="td-orb-skin-deckpane-orb-radial__caption">
+    <span class="td-orb-skin-deckpane-orb-radial__caption-name" data-orb-value="page-name"></span>
+    <div
+      class="td-orb-skin-deckpane-orb-radial__dots"
+      data-orb="dots"
+      data-orb-value="dots"
+    ></div>
+  </div>
+</div>

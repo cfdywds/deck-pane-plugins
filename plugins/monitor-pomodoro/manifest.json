@@ -2,7 +2,7 @@
   "apiVersion": "1.0",
   "id": "builtin.monitor-pomodoro",
   "name": "系统监控与番茄钟",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "author": "Deck Pane",
   "permissions": [
     "system.stats"
@@ -25,6 +25,22 @@
             "title": "刷新间隔（秒）",
             "default": 2
           }
+        },
+        "busContract": {
+          "version": "1",
+          "summary": "按需采样当前 CPU 与内存使用率（卡片未打开亦可后台查询）",
+          "apis": [
+            {
+              "id": "monitor.get_stats",
+              "kind": "query",
+              "title": "获取系统资源占用",
+              "description": "返回当前 CPU 百分比、已用内存与总内存（MB）",
+              "handler": "backend",
+              "risk": "read",
+              "inputSchema": { "type": "object", "properties": {} },
+              "example": {}
+            }
+          ]
         }
       },
       {
@@ -47,9 +63,84 @@
             "title": "休息时长（分钟）",
             "default": 5
           }
+        },
+        "busContract": {
+          "version": "1",
+          "summary": "查询与控制番茄钟开始、暂停、重置和专注/休息阶段切换",
+          "apis": [
+            {
+              "id": "pomodoro.status",
+              "kind": "query",
+              "title": "查询番茄钟状态",
+              "description": "读取当前阶段、运行状态、剩余秒数与已完成轮数",
+              "handler": "frontend",
+              "risk": "read",
+              "inputSchema": { "type": "object", "properties": {} },
+              "example": {}
+            },
+            {
+              "id": "pomodoro.start",
+              "kind": "command",
+              "title": "开始专注/休息计时",
+              "description": "启动或恢复计时，可选指定时长（分钟）与阶段",
+              "handler": "frontend",
+              "risk": "write",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "phase": { "type": "string", "enum": ["focus", "break"] },
+                  "minutes": { "type": "number" }
+                }
+              },
+              "example": { "phase": "focus", "minutes": 25 }
+            },
+            {
+              "id": "pomodoro.pause",
+              "kind": "command",
+              "title": "暂停计时",
+              "description": "暂停当前运行的番茄钟",
+              "handler": "frontend",
+              "risk": "write",
+              "inputSchema": { "type": "object", "properties": {} },
+              "example": {}
+            },
+            {
+              "id": "pomodoro.reset",
+              "kind": "command",
+              "title": "重置计时",
+              "description": "重置当前阶段的倒计时",
+              "handler": "frontend",
+              "risk": "write",
+              "inputSchema": { "type": "object", "properties": {} },
+              "example": {}
+            },
+            {
+              "id": "pomodoro.switch_mode",
+              "kind": "command",
+              "title": "切换专注/休息阶段",
+              "description": "在专注与休息模式间切换",
+              "handler": "frontend",
+              "risk": "write",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "phase": { "type": "string", "enum": ["focus", "break"] }
+                }
+              },
+              "example": { "phase": "break" }
+            },
+            {
+              "id": "pomodoro.finished",
+              "kind": "emit",
+              "title": "专注轮次完成",
+              "description": "一轮专注倒计时归零时广播",
+              "risk": "read",
+              "example": { "phase": "focus", "completedCount": 1 }
+            }
+          ]
         }
       }
     ]
   },
-  "minAppVersion": "1.0.0"
+  "minAppVersion": "2.0.0"
 }

@@ -64,6 +64,7 @@ function renderPluginDoc({ entry, manifest, version, detailMarkdown, slug }) {
   const npmPage = `https://www.npmjs.com/package/${entry.name}/v/${version}`;
   const cardTypes = manifest.contributes?.cardTypes ?? [];
   const themes = manifest.contributes?.themes ?? [];
+  const orb = manifest.contributes?.orb ?? null;
   const permissions = manifest.permissions ?? [];
 
   const lines = [
@@ -79,7 +80,7 @@ function renderPluginDoc({ entry, manifest, version, detailMarkdown, slug }) {
     `| 作者 | ${entry.author ?? manifest.author ?? entry.npmMaintainer} |`,
     `| 标签 | ${(entry.tags ?? []).join('、') || '-'} |`,
     `| 权限 | ${permissions.length === 0 ? '无' : permissions.map((p) => `\`${p}\``).join('、')} |`,
-    `| 能力 | ${[themes.length > 0 ? `主题 ×${themes.length}` : '', cardTypes.length > 0 ? `卡片 ×${cardTypes.length}` : ''].filter(Boolean).join('、') || '-'} |`,
+    `| 能力 | ${[themes.length > 0 ? `主题 ×${themes.length}` : '', cardTypes.length > 0 ? `卡片 ×${cardTypes.length}` : '', orb ? '悬浮球 ×1' : ''].filter(Boolean).join('、') || '-'} |`,
     '',
     '## 三种安装方式',
     '',
@@ -98,7 +99,7 @@ function renderPluginDoc({ entry, manifest, version, detailMarkdown, slug }) {
     '拉下来的是包内容（`manifest.json` / `dist/` / `icon.png`），把它整个放到用户插件目录即可：',
     '',
     '```text',
-    `%APPDATA%\\deck-pane\\plugins\\${manifest.id}\\`,
+    `<应用安装目录>\\plugins\\${manifest.id}\\`,
     '```',
     '',
     '### 3. 手动安装（下载 tgz）',
@@ -107,7 +108,7 @@ function renderPluginDoc({ entry, manifest, version, detailMarkdown, slug }) {
     `- 校验：见 [Release 页面](https://github.com/${OWNER_REPO}/releases/latest) 的 \`SHA256SUMS.txt\``,
     '',
     '1. 解压 tgz，得到 `manifest.json` 所在目录',
-    `2. 整个目录放到 \`%APPDATA%\\deck-pane\\plugins\\${manifest.id}\\\``,
+    `2. 整个目录放到 \`<应用安装目录>\\plugins\\${manifest.id}\\\``,
     '3. 应用 → 设置 → 插件管理 → 热重载插件',
     '',
   ];
@@ -137,6 +138,23 @@ function renderPluginDoc({ entry, manifest, version, detailMarkdown, slug }) {
       lines.push(`| \`${theme.id}\` | ${theme.name ?? '-'} |`);
     }
     lines.push('');
+  }
+
+  if (orb) {
+    lines.push(
+      '## 悬浮球皮肤',
+      '',
+      '纯 HTML + CSS 皮肤，行为由宿主按绑定挂载（不支持 JavaScript）。',
+      '',
+      '| 项 | 值 |',
+      '| :--- | :--- |',
+      `| 皮肤 id | \`${orb.id ?? '-'}\` |`,
+      `| 名称 | ${orb.name ?? '-'} |`,
+      `| HTML 模板 | \`${orb.entry ?? '-'}\` |`,
+      `| 样式 | ${orb.css ? `\`${orb.css}\`` : '-'} |`,
+      `| 令牌 | ${orb.tokens ? `\`${orb.tokens}\`` : '-'} |`,
+      '',
+    );
   }
 
   if (detailMarkdown.trim()) {
@@ -174,7 +192,7 @@ function renderInstallDoc(plugins) {
     ...plugins.map((item) => `npm install ${item.name}@${item.version}`),
     '```',
     '',
-    '装完把包目录放进 `%APPDATA%\\deck-pane\\plugins\\<插件id>\\`。',
+    '装完把包目录放进 `<应用安装目录>\\plugins\\<插件id>\\`（与市场安装同一位置；1.0.0 及以前在 `%APPDATA%\\deck-pane\\plugins`，升级后首次启动会自动迁移）。',
     '',
     '## 手动安装',
     '',
@@ -190,7 +208,7 @@ function renderInstallDoc(plugins) {
     '### 插件目录结构',
     '',
     '```text',
-    '%APPDATA%\\deck-pane\\plugins\\',
+    '<应用安装目录>\\plugins\\',
     '└─ <插件id>\\',
     '   ├─ manifest.json   ← 必需',
     '   ├─ icon.png        ← 可选，市场列表用',
@@ -225,10 +243,10 @@ function renderReadmeInstallSection(plugins) {
     '| npm | 开发者 | `npm install <包名>@<版本>`，再放进插件目录 | 无 | npm 自带 |',
     '| 手动 tgz | 离线/内网 | 到 [Releases](https://github.com/lylyuanliang/deck-pane-plugins/releases/latest) 下载 `.tgz`，解压后放进插件目录 | 无 | 对照 `SHA256SUMS.txt` |',
     '',
-    '安装目录固定是用户数据目录（不需要管理员权限，升级应用不会丢）：',
+    '插件目录是**应用安装目录下的 plugins**（三种方式都放这里；1.0.0 及以前在 %APPDATA%\\deck-pane\\plugins，升级后首次启动会自动迁移过来）：',
     '',
     '```text',
-    '%APPDATA%\\deck-pane\\plugins\\',
+    '<应用安装目录>\\plugins\\',
     '└─ <插件id>\\          例：' + `builtin.commands\\`,
     '   ├─ manifest.json   ← 必需',
     '   ├─ icon.png',
