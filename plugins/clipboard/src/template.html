@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>剪贴板历史</title>
+  <style>
+/* __INLINE_STYLES__ */
+  </style>
+</head>
+<body>
+  <div id="app" class="app">
+    <div class="toolbar">
+      <div class="search-wrap">
+        <input
+          id="searchInput"
+          class="search"
+          type="text"
+          placeholder="搜索剪贴板历史..."
+          autocomplete="off"
+        />
+        <span
+          id="refreshSpinner"
+          class="spinner hidden"
+          role="status"
+          aria-label="正在刷新剪贴板历史"
+          title="正在刷新剪贴板历史…"
+        ></span>
+      </div>
+      <button
+        id="selectModeBtn"
+        class="tool-btn"
+        type="button"
+        title="多选批量删除"
+        aria-label="进入多选模式"
+        aria-pressed="false"
+      >
+        <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><path d="m9 12 2 2 4-4"></path></svg>
+        <span>多选</span>
+      </button>
+      <button
+        id="clearBtn"
+        class="tool-btn tool-btn-danger"
+        type="button"
+        title="清空全部记录"
+        aria-label="清空剪贴板历史"
+      >
+        <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+        <span>清空</span>
+      </button>
+    </div>
+
+    <div id="selectionBar" class="selection-bar hidden" role="region" aria-label="多选批量操作栏">
+      <div class="selection-left">
+        <button id="selectAllBtn" class="mini-btn" type="button">全选</button>
+        <span id="selectionCount" class="selection-count">已选 0/0</span>
+      </div>
+      <div class="selection-right">
+        <button id="batchDeleteBtn" class="mini-btn mini-btn-danger" type="button">删除选中 (0)</button>
+        <button id="exitSelectBtn" class="mini-btn" type="button">取消</button>
+      </div>
+    </div>
+
+    <div id="confirmClearBar" class="confirm-bar hidden" role="region" aria-label="清空确认">
+      <div id="confirmClearTitle" class="confirm-title">清空当前剪贴板历史？</div>
+      <div class="confirm-actions">
+        <button id="clearUnpinnedBtn" class="mini-btn" type="button">仅清未星标</button>
+        <button id="clearAllBtn" class="mini-btn mini-btn-danger" type="button">全部清空</button>
+        <button id="cancelClearBtn" class="mini-btn" type="button">取消</button>
+      </div>
+    </div>
+
+    <div class="tabs" id="tabs" role="tablist" aria-label="剪贴板分类">
+      <button class="tab active" data-kind="all" type="button" role="tab" aria-selected="true">全部</button>
+      <button class="tab" data-kind="text" type="button" role="tab" aria-selected="false">文本</button>
+      <button class="tab" data-kind="image" type="button" role="tab" aria-selected="false">图片</button>
+      <button class="tab" data-kind="link" type="button" role="tab" aria-selected="false">链接</button>
+    </div>
+
+    <div id="list" class="list"></div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+/* __INLINE_SCRIPT__ */
+  </script>
+</body>
+</html>
