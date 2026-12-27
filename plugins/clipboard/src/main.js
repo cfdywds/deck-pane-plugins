@@ -15,7 +15,34 @@ const state = {
   previewEntryId: null,
   brokenImages: Object.create(null),
   lastLimitsKey: '',
+  loadError: '',
 };
+
+// 兼容桌面端 tdclip://[localhost/]<hash>.png 与 Windows WebView2 Tauri v2 的 http(s)://tdclip.localhost/<hash>.png
+const SAFE_TDCLIP_URL_RE =
+  /^(?:tdclip:\/\/(?:localhost\/)?|https?:\/\/tdclip\.localhost\/)[0-9a-f]{16,64}\.png$/;
+const SAFE_DATA_IMAGE_RE = /^data:image\/(?:png|jpeg|jpg|webp|gif);base64,/i;
+
+// 仅放行宿主托管 tdclip 协议合法 hex 图片或常见位图 base64 Data URL，阻止 SVG 与外联地址
+function isSafeImageSrc(src) {
+  if (typeof src !== 'string') return false;
+  const trimmed = src.trim();
+  if (!trimmed) return false;
+  return SAFE_TDCLIP_URL_RE.test(trimmed) || SAFE_DATA_IMAGE_RE.test(trimmed);
+}
+
+// 仅放行 http/https 协议链接，避免向宿主透传危险协议
+function isSafeHttpUrl(url) {
+  if (typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
 
 let refreshSeq = 0;
 let searchTimer = null;
@@ -76,7 +103,7 @@ function findEntryById(id) {
 function buildPreviewActions(entry) {
   return [
     { id: 'copy', label: '复制图片', icon: 'copy', primary: true },
-    { id: 'pin', label: entry.pinned ? '★ 已星标' : '☆ 星标', icon: 'star' },
+    { id: 'pin', label: entry.pinned ? '已星标' : '星标', icon: 'star' },
     { id: 'delete', label: '删除', icon: 'trash', danger: true },
   ];
 }
@@ -175,6 +202,7 @@ async function refresh(syncFirst = false) {
     if (seq !== refreshSeq) return;
     const safeList = Array.isArray(list) ? list : [];
     state.items = safeList;
+    state.loadError = '';
     const validIds = new Set(safeList.map((item) => item.id));
     state.selectedIds = state.selectedIds.filter((id) => validIds.has(id));
     for (const id of Object.keys(state.brokenImages)) {
@@ -183,9 +211,13 @@ async function refresh(syncFirst = false) {
     if (state.previewEntryId) {
       void syncOpenPreview();
     }
-  } catch {
+  } catch (err) {
     if (seq !== refreshSeq) return;
-    state.items = [];
+    // 刷新失败时保留旧列表，避免误导用户认为历史记录已丢失
+    state.loadError = err?.message || '加载剪贴板历史失败';
+    if (state.items.length > 0) {
+      showToast(state.loadError);
+    }
   } finally {
     if (seq === refreshSeq) {
       state.loading = false;
@@ -321,6 +353,21 @@ async function clearHistory(keepPinned) {
       kindFilter: state.activeKind,
     });
     state.confirmClearOpen = false;
+    state.selectedIds = [];
+    state.lastSelectedId = null;
+    if (state.previewEntryId) {
+      const previewEntry = findEntryById(state.previewEntryId);
+      const matchesKind =
+        !previewEntry ||
+        state.activeKind === 'all' ||
+        previewEntry.kind === state.activeKind;
+      const shouldClose =
+        matchesKind && (!keepPinned || !previewEntry || !previewEntry.pinned);
+      if (shouldClose) {
+        state.previewEntryId = null;
+        await callHost('ui.previewImage', { action: 'close' }).catch(() => {});
+      }
+    }
     const deleted = Number(res && res.deleted) || 0;
     showToast(deleted > 0 ? `已清空 ${deleted} 条记录` : '没有可清空的记录');
     void refresh(false);
@@ -338,7 +385,9 @@ async function openEntryContextMenu(event, entry) {
 
   const isImage = entry.kind === 'image';
   const isLink = entry.kind === 'link';
-  const canShowImage = Boolean(isImage && entry.imageSrc && !state.brokenImages[entry.id]);
+  const canShowImage = Boolean(
+    isImage && isSafeImageSrc(entry.imageSrc) && !state.brokenImages[entry.id],
+  );
   const actions = [
     {
       id: 'copy',
@@ -350,7 +399,7 @@ async function openEntryContextMenu(event, entry) {
   if (canShowImage) {
     actions.push({ id: 'preview', label: '查看大图预览', icon: 'eye' });
   }
-  if (isLink && entry.content.trim()) {
+  if (isLink && isSafeHttpUrl(entry.content)) {
     actions.push({ id: 'open-link', label: '在浏览器中打开', icon: 'open' });
   }
   actions.push(
@@ -399,8 +448,13 @@ async function openEntryContextMenu(event, entry) {
     if (actionId === 'copy') await copyEntry(entry);
     else if (actionId === 'preview') await openImagePreview(entry);
     else if (actionId === 'open-link') {
-      await callHost('url.open', { url: entry.content.trim() }).catch(() =>
-        showToast('打开链接失败'),
+      const targetUrl = entry.content.trim();
+      if (!isSafeHttpUrl(targetUrl)) {
+        showToast('仅支持打开 http/https 链接');
+        return;
+      }
+      await callHost('url.open', { url: targetUrl }).catch((err) =>
+        showToast(err?.message || '打开链接失败'),
       );
     } else if (actionId === 'pin') await togglePinEntry(entry);
     else if (actionId === 'select-toggle') {
@@ -484,7 +538,9 @@ async function openBlankContextMenu(event) {
     if (!actionId) return;
     if (actionId === 'sync') {
       await refresh(true);
-      showToast('已同步系统剪贴板');
+      if (!state.loadError) {
+        showToast('已同步系统剪贴板');
+      }
     } else if (actionId === 'enter-select') enterSelectionMode();
     else if (actionId === 'exit-select') exitSelectionMode();
     else if (actionId === 'select-all') {
@@ -500,6 +556,7 @@ async function openBlankContextMenu(event) {
     else if (actionId === 'clear-all-confirm') {
       state.selectionMode = false;
       state.selectedIds = [];
+      state.lastSelectedId = null;
       state.confirmClearOpen = true;
       render();
     }
@@ -548,13 +605,23 @@ function render() {
   if (state.items.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'empty';
-    empty.textContent = state.hasLoaded
-      ? state.keyword.trim()
-        ? '未找到匹配的剪贴板记录'
-        : '暂无剪贴板历史（自动跳过保险箱敏感凭据）'
-      : '正在加载剪贴板历史...';
+    empty.textContent = state.loadError
+      ? state.loadError
+      : state.hasLoaded
+        ? state.keyword.trim()
+          ? '未找到匹配的剪贴板记录'
+          : '暂无剪贴板历史（自动跳过保险箱敏感凭据）'
+        : '正在加载剪贴板历史...';
     listEl.appendChild(empty);
     return;
+  }
+
+  if (state.loadError) {
+    const errBanner = document.createElement('div');
+    errBanner.className = 'load-error';
+    errBanner.setAttribute('role', 'alert');
+    errBanner.textContent = state.loadError;
+    listEl.appendChild(errBanner);
   }
 
   const selectedSet = new Set(state.selectedIds);
@@ -584,15 +651,19 @@ function render() {
     if (isImage) {
       const thumbWrap = document.createElement('div');
       thumbWrap.className = 'thumb-wrap';
-      if (entry.imageSrc && !state.brokenImages[entry.id]) {
+      if (isSafeImageSrc(entry.imageSrc) && !state.brokenImages[entry.id]) {
         const img = document.createElement('img');
         img.className = 'thumb-img';
-        img.src = entry.imageSrc;
+        img.src = entry.imageSrc.trim();
         img.alt = entry.content || '剪贴板图片';
         img.loading = 'lazy';
         img.addEventListener('error', () => {
+          // 仅就地替换为占位元素，避免单张坏图触发全量列表重建
           state.brokenImages[entry.id] = true;
-          render();
+          const fallback = document.createElement('span');
+          fallback.className = 'thumb-fallback';
+          fallback.textContent = '图';
+          img.replaceWith(fallback);
         });
         img.addEventListener('click', (event) => {
           if (state.selectionMode) return;
@@ -639,7 +710,7 @@ function render() {
       const actions = document.createElement('div');
       actions.className = 'entry-actions';
 
-      if (isImage && entry.imageSrc && !state.brokenImages[entry.id]) {
+      if (isImage && isSafeImageSrc(entry.imageSrc) && !state.brokenImages[entry.id]) {
         const viewBtn = document.createElement('button');
         viewBtn.type = 'button';
         viewBtn.className = 'icon-btn';
@@ -701,6 +772,7 @@ els.selectModeBtn.addEventListener('click', () => {
 els.clearBtn.addEventListener('click', () => {
   state.selectionMode = false;
   state.selectedIds = [];
+  state.lastSelectedId = null;
   state.confirmClearOpen = !state.confirmClearOpen;
   render();
 });
@@ -756,7 +828,14 @@ els.list.addEventListener('contextmenu', (event) => {
 });
 
 window.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && state.selectionMode) {
+  if (event.key !== 'Escape') return;
+  if (state.previewEntryId) {
+    event.preventDefault();
+    state.previewEntryId = null;
+    void callHost('ui.previewImage', { action: 'close' }).catch(() => {});
+    return;
+  }
+  if (state.selectionMode) {
     exitSelectionMode();
   }
 });
@@ -771,12 +850,16 @@ onHostContext((ctx) => {
   if (!hasMaxText && !hasMaxImages) return;
   const key = `${hasMaxText ? Math.round(maxText) : ''}:${hasMaxImages ? Math.round(maxImages) : ''}`;
   if (key === state.lastLimitsKey) return;
-  state.lastLimitsKey = key;
+  // 仅在宿主确认成功后记录已同步键，避免首次失败后永不重试
   void callHost('clipboard.write', {
     action: 'setLimits',
     maxText: hasMaxText ? Math.round(maxText) : undefined,
     maxImages: hasMaxImages ? Math.round(maxImages) : undefined,
-  }).catch(() => {});
+  })
+    .then(() => {
+      state.lastLimitsKey = key;
+    })
+    .catch(() => {});
 });
 
 // 订阅宿主实时事件与灯箱动作回传

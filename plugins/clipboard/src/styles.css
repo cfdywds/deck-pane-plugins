@@ -444,6 +444,17 @@ body {
   color: var(--td-danger);
 }
 
+.load-error {
+  padding: 0.28rem 0.5rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--td-danger);
+  background: var(--td-item-bg);
+  color: var(--td-danger);
+  font-size: 0.625rem;
+  line-height: 1.35;
+  flex-shrink: 0;
+}
+
 .empty {
   flex: 1;
   display: flex;

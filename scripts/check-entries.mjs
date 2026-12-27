@@ -151,6 +151,7 @@ async function main() {
   }
 
   const seen = new Map();
+  const entryByName = new Map();
   for (const { file, filePath, entry, parseError } of loaded) {
     if (parseError) {
       errors.push(`${file}: JSON 解析失败 —— ${parseError}`);
@@ -164,6 +165,9 @@ async function main() {
       errors.push(`${file}: 包名与 ${seen.get(entry.name)} 重复`);
     }
     seen.set(entry.name, file);
+    if (entry.name) {
+      entryByName.set(entry.name, { file, entry });
+    }
 
     if (USE_NETWORK) {
       try {
@@ -240,6 +244,39 @@ async function main() {
     }
     if (pkgJson.name && !seen.has(pkgJson.name)) {
       warnings.push(`plugins/${dir.name}: 包 ${pkgJson.name} 还没有对应的 entries/ 条目（官方插件也要被收录才能进市场）`);
+    }
+    // 防呆校验：检查官方插件仓库版本与 entries/*.json 的 approvedFrom / updatePolicy 是否匹配
+    const matched = pkgJson.name ? entryByName.get(pkgJson.name) : null;
+    if (matched && parseVersion(pkgJson.version) && parseVersion(matched.entry.approvedFrom)) {
+      const cmp = compareVersions(pkgJson.version, matched.entry.approvedFrom);
+      if (cmp > 0) {
+        const base = parseVersion(matched.entry.approvedFrom);
+        const cur = parseVersion(pkgJson.version);
+        const bump = cur.major !== base.major ? 'major' : cur.minor !== base.minor ? 'minor' : 'patch';
+        const policy = matched.entry.updatePolicy;
+        const blocked =
+          policy === 'manual' ||
+          (policy === 'auto-patch' && bump !== 'patch') ||
+          (policy === 'auto-minor' && bump === 'major');
+        if (blocked) {
+          errors.push(
+            `plugins/${dir.name}: 仓库版本 ${pkgJson.version} 高于 approvedFrom=${matched.entry.approvedFrom}（${bump} 升级），但 updatePolicy=${policy} 不会自动收录；请同步更新 entries/${matched.file} 的 approvedFrom 为 "${pkgJson.version}"`,
+          );
+        } else {
+          warnings.push(
+            `plugins/${dir.name}: 仓库版本 ${pkgJson.version} 高于 approvedFrom=${matched.entry.approvedFrom}（${bump} 升级，策略 ${policy}）；发布到 npm 后需等待 24 小时观察期（或手动触发 allow_fresh）`,
+          );
+        }
+      }
+    }
+    if (
+      typeof manifest.minAppVersion === 'string' &&
+      manifest.minAppVersion.trim() &&
+      !parseVersion(manifest.minAppVersion.trim())
+    ) {
+      errors.push(
+        `plugins/${dir.name}: manifest.minAppVersion "${manifest.minAppVersion}" 不是合法 SemVer`,
+      );
     }
     if (pkgJson.dependencies && Object.keys(pkgJson.dependencies).length > 0) {
       errors.push(`plugins/${dir.name}: 包内不允许声明 dependencies（宿主不解析依赖树）`);

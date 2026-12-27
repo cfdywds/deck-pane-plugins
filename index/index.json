@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "generatedAt": "2026-12-21T08:45:03.089Z",
+  "generatedAt": "2026-12-23T01:19:08.483Z",
   "generator": "deck-pane-plugins",
   "tags": [
     {
@@ -141,7 +141,7 @@
         "orb": 0
       },
       "hasBusContract": true,
-      "hostRequires": "*",
+      "hostRequires": ">=2.0.0",
       "defaultVersion": "0.2.0",
       "versions": [
         {
@@ -262,7 +262,7 @@
         "orb": 0
       },
       "hasBusContract": true,
-      "hostRequires": "*",
+      "hostRequires": ">=2.0.0",
       "defaultVersion": "1.1.0",
       "versions": [
         {
@@ -318,7 +318,7 @@
       "permissions": [
         "clipboard.read",
         "clipboard.write",
-        "fs.read"
+        "url.open"
       ],
       "contributes": {
         "themes": 0,
@@ -326,19 +326,19 @@
         "orb": 0
       },
       "hasBusContract": true,
-      "hostRequires": "*",
-      "defaultVersion": "1.1.0",
+      "hostRequires": ">=2.2.0",
+      "defaultVersion": "2.0.0",
       "versions": [
         {
-          "version": "1.1.0",
-          "publishedAt": "2026-12-21T07:59:42.106Z",
-          "integrity": "sha512-2tMN/JVyj0u+u7KIdfE+9wgCa17O8pve6NsEjPHWprmvrE62byCKW8Ai4eChdHyokoTJMKgl1weziCwjItoBfg==",
-          "tarball": "https://registry.npmjs.org/@deckpane/plugin-clipboard/-/plugin-clipboard-1.1.0.tgz",
+          "version": "2.0.0",
+          "publishedAt": "2026-12-22T09:30:26.667Z",
+          "integrity": "sha512-naO+CIAAnisEkmgdtJfJL99SHB6OoupeUO3pMPap/4ViDBIcXxbP//NJINbZbqvU8sXlkIFKTTHGevpEvcGyXw==",
+          "tarball": "https://registry.npmjs.org/@deckpane/plugin-clipboard/-/plugin-clipboard-2.0.0.tgz",
           "deprecated": false,
           "permissions": [
             "clipboard.read",
             "clipboard.write",
-            "fs.read"
+            "url.open"
           ],
           "pluginId": "builtin.clipboard"
         }
@@ -389,7 +389,7 @@
         "orb": 0
       },
       "hasBusContract": true,
-      "hostRequires": "*",
+      "hostRequires": ">=2.0.0",
       "defaultVersion": "1.1.0",
       "versions": [
         {
@@ -451,7 +451,7 @@
         "orb": 0
       },
       "hasBusContract": true,
-      "hostRequires": "*",
+      "hostRequires": ">=2.0.0",
       "defaultVersion": "1.1.0",
       "versions": [
         {

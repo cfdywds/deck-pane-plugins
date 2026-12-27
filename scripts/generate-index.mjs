@@ -33,6 +33,23 @@ const OUT_LIST = path.join(ROOT, 'PLUGINS.md');
 
 const previous = readJson(OUT_INDEX) ?? { plugins: [] };
 
+/** 读取本地官方插件目录的包名 → 版本映射（用于提醒「仓库已改版本但忘了 npm publish」） */
+function loadLocalPluginVersions() {
+  const map = new Map();
+  const pluginsDir = path.join(ROOT, 'plugins');
+  if (!fs.existsSync(pluginsDir)) return map;
+  for (const dir of fs.readdirSync(pluginsDir, { withFileTypes: true })) {
+    if (!dir.isDirectory()) continue;
+    const pkg = readJson(path.join(pluginsDir, dir.name, 'package.json'));
+    if (pkg?.name && parseVersion(pkg.version)) {
+      map.set(pkg.name, pkg.version);
+    }
+  }
+  return map;
+}
+
+const localPluginVersions = loadLocalPluginVersions();
+
 function readJson(file) {
   try {
     return JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -128,7 +145,39 @@ async function buildPlugin(entry, previousPlugin) {
       throw new Error(`registry maintainers 不含 ${entry.npmMaintainer}（当前：${maintainers.join(', ') || '空'}）`);
     }
 
-    for (const version of selectVersions(entry, packument)) {
+    const selected = selectVersions(entry, packument);
+    // 防呆告警：明确打印被策略/冷却期跳过的更新版本，以及仓库版本 > npm 版本（忘了 npm publish）
+    const registryVersions = Object.keys(packument.versions || {})
+      .filter((v) => parseVersion(v) && !packument.versions[v].deprecated)
+      .sort((a, b) => compareVersions(b, a));
+    const latestRegistry = registryVersions[0] ?? null;
+    const localVersion = localPluginVersions.get(entry.name) ?? null;
+    if (localVersion && latestRegistry && compareVersions(localVersion, latestRegistry) > 0) {
+      console.warn(
+        `警告 ${entry.name}: 仓库版本 ${localVersion} 高于 npm 最新版本 ${latestRegistry}，请确认是否已执行 npm publish`,
+      );
+    }
+    const skippedNewer = registryVersions.filter(
+      (v) => compareVersions(v, entry.approvedFrom) > 0 && !selected.includes(v),
+    );
+    if (skippedNewer.length > 0) {
+      const topSkipped = skippedNewer[0];
+      const change = bumpTypeAgainstBaseline(entry.approvedFrom, topSkipped);
+      const policyAllowed =
+        (entry.updatePolicy === 'auto-patch' && change === 'patch') ||
+        (entry.updatePolicy === 'auto-minor' && (change === 'patch' || change === 'minor'));
+      if (!policyAllowed) {
+        console.warn(
+          `警告 ${entry.name}: npm 已有 ${topSkipped}（相对 approvedFrom=${entry.approvedFrom} 为 ${change} 升级），受 updatePolicy=${entry.updatePolicy} 拦截未收录；如需收录请更新 entries/ 中的 approvedFrom`,
+        );
+      } else {
+        console.warn(
+          `提示 ${entry.name}: npm 已有 ${topSkipped}，因未满 24 小时观察期暂缓收录（可等待定时任务或手动触发 allow_fresh）`,
+        );
+      }
+    }
+
+    for (const version of selected) {
       const dist = packument.versions[version].dist ?? {};
       if (!dist.tarball || !dist.integrity) continue;
 
@@ -154,7 +203,16 @@ async function buildPlugin(entry, previousPlugin) {
           }
           record.permissions = result.summary.permissions;
           record.pluginId = result.summary.id;
-          if (!manifestSummary) manifestSummary = result.summary;
+          if (!manifestSummary) {
+            manifestSummary = result.summary;
+            // 若条目未显式指定 hostRequires，自动从 manifest.minAppVersion 推导 >=x.y.z
+            const rawMinApp = typeof pkg.manifest.minAppVersion === 'string'
+              ? pkg.manifest.minAppVersion.trim()
+              : '';
+            if (!entry.hostRequires && rawMinApp && parseVersion(rawMinApp)) {
+              hostRequires = `>=${rawMinApp}`;
+            }
+          }
         } catch (error) {
           console.warn(`跳过 ${entry.name}@${version}：${error.message}`);
           continue;

@@ -47,7 +47,7 @@
               "inputSchema": {
                 "type": "object",
                 "properties": {
-                  "kind": { "type": "string", "enum": ["all", "text", "image", "url"] },
+                  "kind": { "type": "string", "enum": ["all", "text", "image", "link"] },
                   "keyword": { "type": "string" },
                   "pinnedOnly": { "type": "boolean" },
                   "limit": { "type": "integer" }
@@ -134,5 +134,5 @@
       }
     ]
   },
-  "minAppVersion": "2.1.0"
+  "minAppVersion": "2.2.0"
 }

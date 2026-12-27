@@ -6,6 +6,12 @@ on:
     # 第三方作者发新版不会碰到本仓库，只能靠这条 cron 跟上。
     - cron: '17 3 * * *'
   workflow_dispatch:
+    inputs:
+      allow_fresh:
+        description: '跳过 24 小时观察期立即收录（仅限维护者审核后手动使用）'
+        required: false
+        default: false
+        type: boolean
   push:
     branches: [main]
 
@@ -36,7 +42,12 @@ jobs:
           node-version: '20'
 
       - name: 重建索引
-        run: node scripts/generate-index.mjs
+        run: |
+          if [ "${{ inputs.allow_fresh }}" = "true" ]; then
+            node scripts/generate-index.mjs --allow-fresh
+          else
+            node scripts/generate-index.mjs
+          fi
 
       - name: 提交索引变化
         run: |
