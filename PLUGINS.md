@@ -4,6 +4,7 @@
 
 | 插件 | 能力 | 标签 | 版本 | 说明 | npm 包 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
+| 剪贴板工具箱 · 开发者瑞士军刀 | card | tools、dev、offline | 1.0.0 | 智能识别剪贴板内容，提供 JSON、JWT/编解码、时间戳、命名转换、文本清理与哈希/UUID 生成。 | `@deckpane/clipboard-toolkit` |
 | 演示卡片 | card | dev、ui | 0.2.0 | 最小可用示例：演示 sandbox 卡片、主题令牌与 storage 持久化。 | `@deckpane/demo-card` |
 | 环形菜单悬浮球 | orb | theme、ui、minimal | 1.0.0 | 五个动作散开成环、右侧堆叠工作区页卡的悬浮球皮肤，跟随明暗主题与卡片透明度。 | `@deckpane/orb-radial` |
 | 像素小搭子 · 硬件桌宠 | card | fun、usage | 1.1.0 | 随 CPU 与内存负载实时变换心情的像素桌宠，支持摸头互动、喝水打卡与成长升级。 | `@deckpane/pixel-buddy` |

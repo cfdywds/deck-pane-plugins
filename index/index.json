@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "generatedAt": "2026-12-23T01:19:08.483Z",
+  "generatedAt": "2026-12-28T07:58:26.892Z",
   "generator": "deck-pane-plugins",
   "tags": [
     {
@@ -96,6 +96,71 @@
     }
   ],
   "plugins": [
+    {
+      "name": "@deckpane/clipboard-toolkit",
+      "pluginId": "custom.clipboard-toolkit",
+      "title": {
+        "zh": "剪贴板工具箱 · 开发者瑞士军刀",
+        "en": "Clipboard Toolkit"
+      },
+      "description": {
+        "zh": "智能识别剪贴板内容，提供 JSON、JWT/编解码、时间戳、命名转换、文本清理与哈希/UUID 生成。",
+        "en": "Offline developer Swiss Army Knife for JSON, Base64/URL/Unicode/JWT, timestamps, casing, text cleanup and hashing."
+      },
+      "author": "lylyuanliang",
+      "maintainer": "lylyuanliang",
+      "repository": "https://github.com/lylyuanliang/deck-pane-plugins/tree/main/plugins/custom.clipboard-toolkit",
+      "license": "MIT",
+      "tags": [
+        "tools",
+        "dev",
+        "offline"
+      ],
+      "keywords": [
+        "clipboard",
+        "json",
+        "jwt",
+        "base64",
+        "timestamp",
+        "hash"
+      ],
+      "icon": "icon.png",
+      "screenshots": [],
+      "capabilities": [
+        "card"
+      ],
+      "placements": [
+        "auto"
+      ],
+      "apiVersion": "1.0",
+      "permissions": [
+        "clipboard.read",
+        "clipboard.write"
+      ],
+      "contributes": {
+        "themes": 0,
+        "cardTypes": 1,
+        "orb": 0
+      },
+      "hasBusContract": true,
+      "hostRequires": ">=2.2.0",
+      "defaultVersion": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "publishedAt": "2026-12-28T07:51:03.259Z",
+          "integrity": "sha512-qtnvESolAwuiE2DhV50x4KFcaW2I0aQbr3Ee2eXYh8Mo+d+TSZ4D/kTf4p2AcPjP4juBttz9VYAEE4qi26FnpA==",
+          "tarball": "https://registry.npmjs.org/@deckpane/clipboard-toolkit/-/clipboard-toolkit-1.0.0.tgz",
+          "deprecated": false,
+          "permissions": [
+            "clipboard.read",
+            "clipboard.write"
+          ],
+          "pluginId": "custom.clipboard-toolkit"
+        }
+      ],
+      "yanked": false
+    },
     {
       "name": "@deckpane/demo-card",
       "pluginId": "custom.demo_card",

@@ -1338,7 +1338,12 @@ function unicodeDecode(text) {
     throw new Error('未发现 \\uXXXX 转义序列');
   }
   return text
-    .replace(/\\u\{([0-9a-fA-F]+)\}/g, (_m, hex) => String.fromCodePoint(Number.parseInt(hex, 16)))
+    .replace(/\\u\{([0-9a-fA-F]+)\}/g, (full, hex) => {
+      const code = Number.parseInt(hex, 16);
+      return Number.isInteger(code) && code >= 0 && code <= 0x10ffff
+        ? String.fromCodePoint(code)
+        : full;
+    })
     .replace(/\\u([0-9a-fA-F]{4})/g, (_m, hex) => String.fromCharCode(Number.parseInt(hex, 16)));
 }
 
@@ -1364,11 +1369,15 @@ function htmlDecode(text) {
   return text.replace(/&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g, (full, entity) => {
     if (entity.startsWith('#x') || entity.startsWith('#X')) {
       const code = Number.parseInt(entity.slice(2), 16);
-      return Number.isFinite(code) ? String.fromCodePoint(code) : full;
+      return Number.isInteger(code) && code >= 0 && code <= 0x10ffff
+        ? String.fromCodePoint(code)
+        : full;
     }
     if (entity.startsWith('#')) {
       const code = Number.parseInt(entity.slice(1), 10);
-      return Number.isFinite(code) ? String.fromCodePoint(code) : full;
+      return Number.isInteger(code) && code >= 0 && code <= 0x10ffff
+        ? String.fromCodePoint(code)
+        : full;
     }
     const lower = entity.toLowerCase();
     return Object.prototype.hasOwnProperty.call(named, lower) ? named[lower] : full;
@@ -2363,7 +2372,6 @@ const state = {
   searchOpen: false,
   searchQuery: '',
   autoCopy: true,
-  autoCopyUserOverridden: false,
   autoReadOnFocus: true,
   liveClipboardSync: true,
   jsonIndent: '2',
@@ -2973,9 +2981,9 @@ els.searchClearBtn.addEventListener('click', () => {
 
 els.autoCopyBtn.addEventListener('click', () => {
   state.autoCopy = !state.autoCopy;
-  state.autoCopyUserOverridden = true;
   syncAutoCopyButton();
-  persistPrefs({ _toolkitAutoCopy: state.autoCopy });
+  // 直接写回 manifest 声明的配置项，确保卡片内按钮与设置面板保持双向同步
+  persistPrefs({ autoCopyAfterTransform: state.autoCopy });
   showToast(state.autoCopy ? '已开启：转换后自动复制' : '已关闭自动复制');
 });
 
@@ -3074,9 +3082,7 @@ onHostContext((ctx) => {
     state.timezoneMode = cfg.timezoneMode;
   }
 
-  if (typeof cfg._toolkitAutoCopy === 'boolean' && !state.autoCopyUserOverridden) {
-    state.autoCopy = cfg._toolkitAutoCopy;
-  } else if (typeof cfg.autoCopyAfterTransform === 'boolean' && !state.autoCopyUserOverridden) {
+  if (typeof cfg.autoCopyAfterTransform === 'boolean') {
     state.autoCopy = cfg.autoCopyAfterTransform;
   }
   syncAutoCopyButton();
@@ -3137,8 +3143,8 @@ onBusCall((call) => {
     }
     setTextWithHistory(params.text, true);
     if (params.copyToClipboard) {
-      void writeClipboard(params.text, '总线已写入并复制').then(() => {
-        replyOk({ ok: true, length: params.text.length, copied: true });
+      void writeClipboard(params.text, '总线已写入并复制').then((copied) => {
+        replyOk({ ok: true, length: params.text.length, copied: Boolean(copied) });
       });
     } else {
       showToast('已接收外部写入文本');

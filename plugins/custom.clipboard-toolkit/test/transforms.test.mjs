@@ -97,10 +97,12 @@ test('编解码、JWT 与 URL 解析', () => {
   const uni = unicodeEncode('Hi 中文');
   assert.equal(uni, 'Hi \\u4e2d\\u6587');
   assert.equal(unicodeDecode(uni), 'Hi 中文');
+  assert.equal(unicodeDecode('\\u{1F680} \\u{110000} \\u{FFFFFF}'), '🚀 \\u{110000} \\u{FFFFFF}');
 
   const html = htmlEncode('<div class="a">&\'x\'</div>');
   assert.equal(html, '&lt;div class=&quot;a&quot;&gt;&amp;&#39;x&#39;&lt;/div&gt;');
   assert.equal(htmlDecode(html), '<div class="a">&\'x\'</div>');
+  assert.equal(htmlDecode('&#x1F680; &#xFFFFFF; &#9999999;'), '🚀 &#xFFFFFF; &#9999999;');
 
   // 构造标准 JWT
   const header = base64Encode(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).replace(/=+$/, '');

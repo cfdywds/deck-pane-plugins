@@ -7,7 +7,6 @@ const state = {
   searchOpen: false,
   searchQuery: '',
   autoCopy: true,
-  autoCopyUserOverridden: false,
   autoReadOnFocus: true,
   liveClipboardSync: true,
   jsonIndent: '2',
@@ -617,9 +616,9 @@ els.searchClearBtn.addEventListener('click', () => {
 
 els.autoCopyBtn.addEventListener('click', () => {
   state.autoCopy = !state.autoCopy;
-  state.autoCopyUserOverridden = true;
   syncAutoCopyButton();
-  persistPrefs({ _toolkitAutoCopy: state.autoCopy });
+  // 直接写回 manifest 声明的配置项，确保卡片内按钮与设置面板保持双向同步
+  persistPrefs({ autoCopyAfterTransform: state.autoCopy });
   showToast(state.autoCopy ? '已开启：转换后自动复制' : '已关闭自动复制');
 });
 
@@ -718,9 +717,7 @@ onHostContext((ctx) => {
     state.timezoneMode = cfg.timezoneMode;
   }
 
-  if (typeof cfg._toolkitAutoCopy === 'boolean' && !state.autoCopyUserOverridden) {
-    state.autoCopy = cfg._toolkitAutoCopy;
-  } else if (typeof cfg.autoCopyAfterTransform === 'boolean' && !state.autoCopyUserOverridden) {
+  if (typeof cfg.autoCopyAfterTransform === 'boolean') {
     state.autoCopy = cfg.autoCopyAfterTransform;
   }
   syncAutoCopyButton();
@@ -781,8 +778,8 @@ onBusCall((call) => {
     }
     setTextWithHistory(params.text, true);
     if (params.copyToClipboard) {
-      void writeClipboard(params.text, '总线已写入并复制').then(() => {
-        replyOk({ ok: true, length: params.text.length, copied: true });
+      void writeClipboard(params.text, '总线已写入并复制').then((copied) => {
+        replyOk({ ok: true, length: params.text.length, copied: Boolean(copied) });
       });
     } else {
       showToast('已接收外部写入文本');

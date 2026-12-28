@@ -1,6 +1,6 @@
 {
   "name": "@deckpane/clipboard-toolkit",
-  "version": "2.0.0",
+  "version": "1.0.0",
   "type": "module",
   "description": "Developer Swiss Army Knife for Deck Pane: JSON, Base64/URL/Unicode/JWT, timestamp, naming, text cleanup, hashing and generators.",
   "license": "MIT",
