@@ -2,8 +2,9 @@
   "apiVersion": "1.0",
   "id": "custom.clipboard-toolkit",
   "name": "剪贴板工具箱 · 开发者瑞士军刀",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "author": "Deck Pane",
+  "minAppVersion": "2.2.0",
   "permissions": [
     "clipboard.read",
     "clipboard.write"
@@ -12,19 +13,207 @@
     "cardTypes": [
       {
         "typeId": "clipboard-toolkit",
-        "title": "剪贴板工具箱",
-        "description": "一键 JSON 格式化/压缩、时间戳互转、Base64/URL 编解码、命名风格转换与文本清理",
+        "title": "开发者瑞士军刀",
+        "description": "智能识别剪贴板内容，一站式提供 JSON、JWT/编解码、时间戳、命名风格、文本提取与哈希/UUID 生成",
         "entry": "dist/index.html",
         "defaultSize": {
-          "width": 320,
-          "height": 320
+          "width": 336,
+          "height": 352
         },
         "configSchema": {
           "autoReadOnFocus": {
             "type": "boolean",
-            "title": "自动读取最新剪贴板",
+            "title": "聚焦/打开抽屉时自动读取最新剪贴板",
             "default": true
+          },
+          "liveClipboardSync": {
+            "type": "boolean",
+            "title": "剪贴板更新时提示或自动载入",
+            "default": true
+          },
+          "autoCopyAfterTransform": {
+            "type": "boolean",
+            "title": "默认开启转换后自动复制回剪贴板",
+            "default": true
+          },
+          "jsonIndent": {
+            "type": "select",
+            "title": "JSON 美化缩进",
+            "default": "2",
+            "options": [
+              {
+                "label": "2 空格",
+                "value": "2"
+              },
+              {
+                "label": "4 空格",
+                "value": "4"
+              },
+              {
+                "label": "Tab 制表符",
+                "value": "tab"
+              }
+            ]
+          },
+          "timezoneMode": {
+            "type": "select",
+            "title": "时间转换默认时区",
+            "default": "beijing",
+            "options": [
+              {
+                "label": "北京时间 (UTC+8)",
+                "value": "beijing"
+              },
+              {
+                "label": "本机系统时区",
+                "value": "local"
+              },
+              {
+                "label": "标准时间 (UTC)",
+                "value": "utc"
+              }
+            ]
           }
+        },
+        "busContract": {
+          "version": "1",
+          "summary": "识别并转换开发文本（JSON、Base64/URL/Unicode/JWT、时间戳、命名风格、文本清理、哈希与 UUID）",
+          "apis": [
+            {
+              "id": "clipboard_toolkit.inspect",
+              "kind": "query",
+              "title": "识别文本类型",
+              "description": "分析指定文本或当前编辑器内容的格式类型（JSON、JWT、时间戳、Base64、URL、颜色等）及统计信息",
+              "handler": "frontend",
+              "risk": "read",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "text": "1735689600"
+              }
+            },
+            {
+              "id": "clipboard_toolkit.transform",
+              "kind": "command",
+              "title": "执行文本转换",
+              "description": "使用指定工具 ID 对输入文本（缺省取当前编辑器内容）执行转换，可选更新编辑器并写回系统剪贴板",
+              "handler": "frontend",
+              "risk": "write",
+              "inputSchema": {
+                "type": "object",
+                "required": [
+                  "toolId"
+                ],
+                "properties": {
+                  "toolId": {
+                    "type": "string",
+                    "enum": [
+                      "json-format",
+                      "json-minify",
+                      "json-sort",
+                      "json-escape",
+                      "json-unescape",
+                      "json-query",
+                      "b64-enc",
+                      "b64-dec",
+                      "url-enc",
+                      "url-dec",
+                      "unicode-enc",
+                      "unicode-dec",
+                      "html-enc",
+                      "html-dec",
+                      "jwt-dec",
+                      "url-parse",
+                      "time-smart",
+                      "time-sec",
+                      "time-ms",
+                      "time-iso",
+                      "time-now",
+                      "name-camel",
+                      "name-pascal",
+                      "name-snake",
+                      "name-kebab",
+                      "name-upper",
+                      "name-title",
+                      "clean-space",
+                      "clean-dedupe",
+                      "clean-sort-asc",
+                      "clean-sort-desc",
+                      "clean-url",
+                      "clean-contact",
+                      "clean-sql-in",
+                      "gen-sha256",
+                      "gen-sha1",
+                      "gen-md5",
+                      "gen-uuid",
+                      "gen-token",
+                      "gen-color"
+                    ]
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "applyToEditor": {
+                    "type": "boolean"
+                  },
+                  "copyToClipboard": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "example": {
+                "toolId": "json-format",
+                "text": "{\"b\":1,\"a\":2}",
+                "applyToEditor": true,
+                "copyToClipboard": false
+              }
+            },
+            {
+              "id": "clipboard_toolkit.get_text",
+              "kind": "query",
+              "title": "读取当前编辑区文本",
+              "description": "获取开发者瑞士军刀编辑区当前的文本内容与统计信息",
+              "handler": "frontend",
+              "risk": "read",
+              "inputSchema": {
+                "type": "object",
+                "properties": {}
+              },
+              "example": {}
+            },
+            {
+              "id": "clipboard_toolkit.set_text",
+              "kind": "command",
+              "title": "写入编辑区文本",
+              "description": "将文本写入瑞士军刀编辑区，可选同步复制到系统剪贴板",
+              "handler": "frontend",
+              "risk": "write",
+              "inputSchema": {
+                "type": "object",
+                "required": [
+                  "text"
+                ],
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  },
+                  "copyToClipboard": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "example": {
+                "text": "hello_world",
+                "copyToClipboard": false
+              }
+            }
+          ]
         }
       }
     ]

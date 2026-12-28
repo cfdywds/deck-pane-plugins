@@ -3,385 +3,793 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
   <title>剪贴板工具箱 · 开发者瑞士军刀</title>
   <style>
-    :root {
-      --td-card-bg: rgba(255, 255, 255, 0.72);
-      --td-card-border: rgba(148, 163, 184, 0.28);
-      --td-text-primary: #0f172a;
-      --td-text-muted: #475569;
-      --td-item-bg: rgba(255, 255, 255, 0.62);
-      --td-accent: #2563eb;
-      --tk-danger: #dc2626;
-      --tk-border: rgba(128, 128, 128, 0.2);
-      --tk-border-subtle: rgba(128, 128, 128, 0.14);
-      --tk-hover-bg: rgba(128, 128, 128, 0.1);
-    }
+/* 样式令牌、字号阶梯与表面质感严格对齐宿主 themeEngine 与 builtin.clipboard 卡片 */
+:root {
+  color-scheme: light dark;
+  --td-card-bg: rgba(255, 255, 255, 0.66);
+  --td-card-border: rgba(148, 163, 184, 0.28);
+  --td-text-primary: #0f172a;
+  --td-text-secondary: #334155;
+  --td-text-muted: #64748b;
+  --td-item-bg: rgba(255, 255, 255, 0.56);
+  --td-item-border: transparent;
+  --td-item-radius: 10px;
+  --td-accent: #2563eb;
+  --td-on-accent: #ffffff;
+  --td-danger: #e11d48;
+  --td-success: #16a34a;
+  --td-warning: #d97706;
+  --td-scrim-rgb: 15 23 42;
+  --td-scrim-base-alpha: 0.1;
+  --td-font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+  --td-font-mono: "Cascadia Mono", Consolas, "Courier New", var(--td-font-family);
+  --td-font-scale: 1;
+  --tk-surface-border: color-mix(in srgb, var(--td-card-border) 72%, rgb(var(--td-scrim-rgb) / 0.18));
+  --tk-item-hover-bg: color-mix(in srgb, var(--td-accent) 12%, var(--td-item-bg));
+  --tk-hover-scrim: rgb(var(--td-scrim-rgb) / var(--td-scrim-base-alpha));
+}
 
-    * {
-      box-sizing: border-box;
-    }
+* {
+  box-sizing: border-box;
+}
 
-    html,
-    body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      font-family: "Segoe UI", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
-      color: var(--td-text-primary);
-      background: transparent;
-      overflow: hidden;
-      font-size: 12px;
-      user-select: none;
-    }
+html {
+  font-size: calc(16px * var(--td-font-scale, 1));
+}
 
-    .app {
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-      gap: 6px;
-      padding: 2px;
-    }
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  font-family: var(--td-font-family);
+  color: var(--td-text-primary);
+  background: transparent;
+  overflow: hidden;
+  user-select: none;
+}
 
-    /* 顶部栏 */
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 4px;
-      flex-shrink: 0;
-    }
+.hidden {
+  display: none !important;
+}
 
-    .topbar-left,
-    .topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      min-width: 0;
-    }
+/* 四周留出安全内边距：远离宿主 iframe rounded-xl (12px) 圆角裁切线，避免四角按钮边框与光晕被切掉 */
+.app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 0.375rem;
+  padding: 0.3125rem 0.3125rem 0.25rem;
+}
 
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      padding: 4px 8px;
-      border-radius: 7px;
-      border: 1px solid var(--tk-border);
-      background: var(--td-item-bg);
-      color: var(--td-text-primary);
-      font-size: 11px;
-      line-height: 1.2;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: border-color 0.15s, background-color 0.15s, opacity 0.15s, transform 0.08s;
-    }
+/* 顶部操作栏（对齐剪贴板卡片 .toolbar） */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
 
-    .btn:hover:not(:disabled) {
-      border-color: var(--td-accent);
-    }
+.topbar-left,
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
 
-    .btn:active:not(:disabled) {
-      transform: scale(0.97);
-    }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.18rem;
+  flex-shrink: 0;
+  padding: 0.28rem 0.42rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--tk-surface-border);
+  background: var(--td-item-bg);
+  color: var(--td-text-primary);
+  font-family: inherit;
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease, opacity 0.15s ease;
+}
 
-    .btn:disabled {
-      opacity: 0.42;
-      cursor: not-allowed;
-    }
+.btn:hover:not(:disabled) {
+  border-color: var(--td-accent);
+  background: var(--tk-item-hover-bg);
+}
 
-    .btn-primary {
-      background: var(--td-accent);
-      border-color: var(--td-accent);
-      color: #ffffff;
-      font-weight: 600;
-    }
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
 
-    .btn-primary:hover:not(:disabled) {
-      filter: brightness(1.08);
-    }
+.btn-icon {
+  padding: 0.28rem 0.36rem;
+}
 
-    .btn-ghost {
-      background: transparent;
-      border-color: transparent;
-      color: var(--td-text-muted);
-      padding: 4px 6px;
-    }
+.btn-icon.active {
+  background: var(--td-accent);
+  border-color: var(--td-accent);
+  color: var(--td-on-accent, #ffffff);
+}
 
-    .btn-ghost:hover:not(:disabled) {
-      background: var(--tk-hover-bg);
-      border-color: transparent;
-      color: var(--td-text-primary);
-    }
+.btn-primary {
+  background: var(--td-accent);
+  border-color: var(--td-accent);
+  color: var(--td-on-accent, #ffffff);
+  font-weight: 600;
+}
 
-    .auto-toggle {
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      padding: 3px 6px;
-      border-radius: 999px;
-      border: 1px solid var(--tk-border-subtle);
-      background: var(--td-item-bg);
-      color: var(--td-text-muted);
-      font-size: 10px;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: all 0.15s;
-    }
+.btn-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--td-accent) 88%, var(--td-on-accent, #ffffff));
+  border-color: var(--td-accent);
+}
 
-    .auto-toggle .dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--td-text-muted);
-      opacity: 0.5;
-      transition: all 0.15s;
-    }
+.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--td-text-muted);
+  padding: 0.28rem 0.36rem;
+}
 
-    .auto-toggle.active {
-      border-color: var(--td-accent);
-      color: var(--td-text-primary);
-    }
+.btn-ghost:hover:not(:disabled) {
+  background: var(--tk-hover-scrim);
+  border-color: transparent;
+  color: var(--td-text-primary);
+}
 
-    .auto-toggle.active .dot {
-      background: var(--td-accent);
-      opacity: 1;
-    }
+.auto-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+  padding: 0.28rem 0.46rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--tk-surface-border);
+  background: var(--td-item-bg);
+  color: var(--td-text-muted);
+  font-family: inherit;
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
 
-    /* 文本输入与预览区 */
-    .editor-box {
-      position: relative;
-      flex: 1 1 84px;
-      min-height: 70px;
-      display: flex;
-      flex-direction: column;
-      border-radius: 9px;
-      border: 1px solid var(--tk-border);
-      background: var(--td-item-bg);
-      overflow: hidden;
-      transition: border-color 0.15s;
-    }
+.auto-toggle:hover {
+  border-color: var(--td-accent);
+  background: var(--tk-item-hover-bg);
+}
 
-    .editor-box:focus-within {
-      border-color: var(--td-accent);
-    }
+.auto-toggle .dot {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 999px;
+  background: var(--td-text-muted);
+  opacity: 0.45;
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
 
-    .editor {
-      flex: 1;
-      width: 100%;
-      min-height: 0;
-      padding: 7px 8px 20px;
-      border: none;
-      outline: none;
-      resize: none;
-      background: transparent;
-      color: var(--td-text-primary);
-      font-family: Consolas, "Cascadia Code", "SFMono-Regular", Menlo, monospace;
-      font-size: 11px;
-      line-height: 1.42;
-      word-break: break-all;
-      user-select: text;
-    }
+.auto-toggle.active {
+  border-color: var(--td-accent);
+  color: var(--td-text-primary);
+}
 
-    .editor::placeholder {
-      color: var(--td-text-muted);
-      opacity: 0.72;
-    }
+.auto-toggle.active .dot {
+  background: var(--td-accent);
+  opacity: 1;
+}
 
-    .editor::-webkit-scrollbar {
-      width: 5px;
-      height: 5px;
-    }
+/* 新剪贴板温和提示条（与提示浮层同一视觉语言：左侧强调色条 + 淡色底） */
+.clip-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem;
+  padding: 0.28rem 0.5rem;
+  border-radius: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--td-accent) 45%, var(--tk-surface-border));
+  border-left: 3px solid var(--td-accent);
+  background: color-mix(in srgb, var(--td-accent) 10%, var(--td-item-bg));
+  font-size: 0.625rem;
+  flex-shrink: 0;
+}
 
-    .editor::-webkit-scrollbar-track {
-      background: transparent;
-    }
+.clip-notice-text {
+  color: var(--td-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
 
-    .editor::-webkit-scrollbar-thumb {
-      background: rgba(100, 116, 139, 0.32);
-      border-radius: 999px;
-    }
+.clip-notice-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex-shrink: 0;
+}
 
-    .editor-meta {
-      position: absolute;
-      left: 8px;
-      right: 8px;
-      bottom: 3px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      pointer-events: none;
-      font-size: 10px;
-      color: var(--td-text-muted);
-      opacity: 0.85;
-    }
+.mini-btn {
+  padding: 0.18rem 0.42rem;
+  border-radius: 0.375rem;
+  border: 1px solid var(--tk-surface-border);
+  background: var(--td-item-bg);
+  color: var(--td-text-primary);
+  font-family: inherit;
+  font-size: 0.625rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
 
-    /* 分类 Tabs */
-    .cat-tabs {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 3px;
-      padding: 2px;
-      border-radius: 8px;
-      background: var(--td-item-bg);
-      border: 1px solid var(--tk-border-subtle);
-      flex-shrink: 0;
-    }
+.mini-btn:hover {
+  border-color: var(--td-accent);
+  background: var(--tk-item-hover-bg);
+}
 
-    .cat-tab {
-      padding: 4px 2px;
-      border: none;
-      border-radius: 6px;
-      background: transparent;
-      color: var(--td-text-muted);
-      font-size: 11px;
-      font-weight: 500;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: all 0.15s;
-    }
+.mini-btn-accent {
+  background: var(--td-accent);
+  border-color: var(--td-accent);
+  color: var(--td-on-accent, #ffffff);
+  font-weight: 600;
+}
 
-    .cat-tab:hover:not(.active) {
-      color: var(--td-text-primary);
-      background: var(--tk-hover-bg);
-    }
+.mini-btn-accent:hover {
+  background: color-mix(in srgb, var(--td-accent) 88%, var(--td-on-accent, #ffffff));
+  border-color: var(--td-accent);
+}
 
-    .cat-tab.active {
-      background: var(--td-accent);
-      color: #ffffff;
-      font-weight: 600;
-    }
+/* 文本编辑与智能识别区（圆角与表面对齐 .entry）：吸收全部剩余高度，避免工具区下方留白 */
+.editor-box {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 4.5rem;
+  border-radius: var(--td-item-radius, 0.6rem);
+  border: 1px solid var(--tk-surface-border);
+  background: var(--td-item-bg);
+  overflow: hidden;
+  transition: border-color 0.15s ease;
+}
 
-    /* 工具按钮网格 */
-    .tool-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 5px;
-      flex-shrink: 0;
-    }
+.editor-box:focus-within {
+  border-color: var(--td-accent);
+}
 
-    .tool-btn {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      justify-content: center;
-      gap: 1px;
-      padding: 6px 8px;
-      border-radius: 8px;
-      border: 1px solid var(--tk-border-subtle);
-      background: var(--td-item-bg);
-      color: var(--td-text-primary);
-      cursor: pointer;
-      text-align: left;
-      min-width: 0;
-      transition: border-color 0.15s, transform 0.08s;
-    }
+.editor {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  padding: 0.42rem 0.5rem 0.25rem;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--td-text-primary);
+  font-family: var(--td-font-mono);
+  font-size: 0.6875rem;
+  line-height: 1.38;
+  word-break: break-all;
+  user-select: text;
+}
 
-    .tool-btn:hover {
-      border-color: var(--td-accent);
-    }
+.editor::placeholder {
+  color: var(--td-text-muted);
+}
 
-    .tool-btn:active {
-      transform: scale(0.98);
-    }
+.editor::-webkit-scrollbar,
+.tool-grid::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
 
-    .tool-btn.span-2 {
-      grid-column: 1 / -1;
-    }
+.editor::-webkit-scrollbar-track,
+.tool-grid::-webkit-scrollbar-track {
+  background: transparent;
+}
 
-    .tool-title {
-      font-size: 11px;
-      font-weight: 600;
-      line-height: 1.2;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      width: 100%;
-    }
+.editor::-webkit-scrollbar-thumb,
+.tool-grid::-webkit-scrollbar-thumb {
+  background: rgb(var(--td-scrim-rgb) / 0.24);
+  border-radius: 999px;
+}
 
-    .tool-desc {
-      font-size: 10px;
-      color: var(--td-text-muted);
-      line-height: 1.2;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      width: 100%;
-    }
+.editor::-webkit-scrollbar-thumb:hover,
+.tool-grid::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--td-scrim-rgb) / 0.42);
+}
 
-    /* 底部动作栏 */
-    .footer {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
+.editor-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  padding: 0.2rem 0.5rem 0.24rem;
+  border-top: 1px solid color-mix(in srgb, var(--tk-surface-border) 60%, transparent);
+  font-size: 0.625rem;
+  color: var(--td-text-muted);
+  flex-shrink: 0;
+}
 
-    .footer .btn-undo {
-      flex: 0 0 auto;
-    }
+.smart-left {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  overflow: hidden;
+}
 
-    .footer .btn-copy {
-      flex: 1;
-    }
+.color-swatch {
+  width: 0.6875rem;
+  height: 0.6875rem;
+  border-radius: 999px;
+  border: 1px solid var(--tk-surface-border);
+  flex-shrink: 0;
+}
 
-    /* Toast 反馈 */
-    .toast {
-      position: fixed;
-      left: 50%;
-      bottom: 38px;
-      transform: translateX(-50%) translateY(6px);
-      max-width: calc(100% - 20px);
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: var(--td-accent);
-      color: #ffffff;
-      font-size: 11px;
-      font-weight: 500;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.18s, transform 0.18s;
-      z-index: 20;
-    }
+.hint-tag {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--td-text-secondary);
+}
 
-    .toast.error {
-      background: var(--tk-danger);
-    }
+.smart-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.22rem;
+  flex-shrink: 0;
+}
 
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
+.smart-pill {
+  padding: 0.06rem 0.34rem;
+  border-radius: 0.28rem;
+  border: 1px solid color-mix(in srgb, var(--td-accent) 48%, var(--tk-surface-border));
+  background: color-mix(in srgb, var(--td-accent) 12%, var(--td-item-bg));
+  color: var(--td-accent);
+  font-family: inherit;
+  font-size: 0.5625rem;
+  font-weight: 600;
+  line-height: 1.35;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
 
-    .icon {
-      width: 12px;
-      height: 12px;
-      flex-shrink: 0;
-    }
+.smart-pill:hover {
+  background: var(--td-accent);
+  border-color: var(--td-accent);
+  color: var(--td-on-accent, #ffffff);
+}
+
+.stats-text {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* 搜索过滤栏（对齐剪贴板卡片 .search） */
+.search-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.tool-search {
+  width: 100%;
+  padding: 0.28rem 1.4rem 0.28rem 0.5rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--tk-surface-border);
+  background: var(--td-item-bg);
+  color: var(--td-text-primary);
+  font-family: inherit;
+  font-size: 0.6875rem;
+  outline: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.tool-search::placeholder {
+  color: var(--td-text-muted);
+}
+
+.tool-search:focus {
+  border-color: var(--td-accent);
+}
+
+.search-clear {
+  position: absolute;
+  right: 0.3rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1rem;
+  height: 1rem;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--td-text-muted);
+  font-family: inherit;
+  font-size: 0.75rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.search-clear:hover {
+  background: var(--tk-hover-scrim);
+  color: var(--td-text-primary);
+}
+
+/* 分类 Tabs（对齐剪贴板卡片无外框扁平 .tabs / .tab） */
+.cat-tabs {
+  display: flex;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.cat-tab {
+  flex: 1;
+  min-width: 0;
+  padding: 0.24rem 0.2rem;
+  border-radius: 0.45rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--td-text-muted);
+  font-family: inherit;
+  font-size: 0.6875rem;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.cat-tab:hover:not(.active) {
+  color: var(--td-text-primary);
+  background: var(--tk-hover-scrim);
+}
+
+.cat-tab.active {
+  background: var(--td-accent);
+  color: var(--td-on-accent, #ffffff);
+  font-weight: 600;
+}
+
+/* 工具按钮网格：按内容自然高度排布，卡片变矮时优先收缩并内部滚动 */
+.tool-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.32rem;
+  flex: 0 1 auto;
+  min-height: 2.6rem;
+  overflow-y: auto;
+  /* 滚动容器内微留白，避免按钮边框与成功光晕被裁掉 */
+  padding: 0.125rem 0.1875rem 0.125rem 0.125rem;
+  margin: -0.125rem -0.125rem;
+  align-content: start;
+}
+
+.tool-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.1rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: var(--td-item-radius, 0.6rem);
+  border: 1px solid var(--tk-surface-border);
+  background: var(--td-item-bg);
+  color: var(--td-text-primary);
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+  min-width: 0;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.tool-btn:hover:not(:disabled) {
+  border-color: var(--td-accent);
+  background: var(--tk-item-hover-bg);
+}
+
+.tool-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.tool-btn.span-2 {
+  grid-column: 1 / -1;
+}
+
+.tool-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.tool-title {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tool-cat-badge {
+  padding: 0.04rem 0.32rem;
+  border-radius: 0.28rem;
+  border: 1px solid var(--tk-surface-border);
+  background: var(--tk-hover-scrim);
+  color: var(--td-text-muted);
+  font-size: 0.5625rem;
+  flex-shrink: 0;
+}
+
+.tool-desc {
+  font-size: 0.625rem;
+  color: var(--td-text-muted);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 100%;
+}
+
+.tool-empty {
+  grid-column: 1 / -1;
+  padding: 1rem 0.75rem;
+  text-align: center;
+  font-size: 0.6875rem;
+  color: var(--td-text-muted);
+}
+
+/* 底部动作栏 */
+.footer {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.footer .btn-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 提示浮层：Canvas 系统色随 color-scheme 自动明暗，保证在透明/壁纸主题上依旧不透明可读 */
+.toast {
+  --tk-toast-tone: var(--td-accent);
+  position: fixed;
+  left: 50%;
+  bottom: 2.45rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  width: max-content;
+  max-width: calc(100% - 1rem);
+  padding: 0.38rem 0.6rem 0.38rem 0.5rem;
+  border-radius: var(--td-item-radius, 0.6rem);
+  border: 1px solid color-mix(in srgb, var(--tk-toast-tone) 50%, transparent);
+  border-left-width: 3px;
+  border-left-color: var(--tk-toast-tone);
+  background: var(--td-card-bg);
+  background: color-mix(in srgb, var(--tk-toast-tone) 12%, Canvas);
+  color: var(--td-text-primary);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.22);
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  opacity: 0;
+  transform: translate(-50%, 0.35rem);
+  pointer-events: none;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  z-index: 20;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.toast-error {
+  --tk-toast-tone: var(--td-danger);
+}
+
+.toast-info {
+  --tk-toast-tone: var(--td-text-muted);
+}
+
+.toast-icon {
+  display: inline-flex;
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-top: 0.06rem;
+  color: var(--tk-toast-tone);
+  flex-shrink: 0;
+}
+
+.toast-icon svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.toast-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+  min-width: 0;
+}
+
+.toast-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.toast-detail {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--td-text-secondary);
+  font-size: 0.625rem;
+  overflow-wrap: anywhere;
+}
+
+/* 执行反馈：成功外扩光晕、失败轻微抖动并短暂标红 */
+.flash-ok {
+  animation: tk-flash-ok 0.6s ease;
+}
+
+.flash-err {
+  border-color: var(--td-danger) !important;
+  animation: tk-shake 0.32s ease;
+}
+
+@keyframes tk-flash-ok {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--td-accent) 55%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 3px transparent;
+  }
+}
+
+@keyframes tk-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-2px);
+  }
+  75% {
+    transform: translateX(2px);
+  }
+}
+
+.icon {
+  width: 0.75rem;
+  height: 0.75rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+/* 宽卡响应式：>= 410px 切换 3 列、>= 620px 切换 4 列工具网格 */
+@media (min-width: 410px) {
+  .tool-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .tool-btn.span-2 {
+    grid-column: span 1;
+  }
+}
+
+@media (min-width: 620px) {
+  .tool-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* 窄卡/抽屉紧凑适配 */
+@media (max-width: 270px) {
+  .btn {
+    padding: 0.24rem 0.32rem;
+  }
+
+  .auto-toggle {
+    padding: 0.24rem 0.34rem;
+  }
+
+  .tool-desc {
+    display: none;
+  }
+}
+
+/* 超矮卡片收紧间距 */
+@media (max-height: 290px) {
+  .app {
+    gap: 0.25rem;
+  }
+
+  .tool-desc {
+    display: none;
+  }
+}
+
   </style>
 </head>
 <body>
-  <div class="app">
+  <div id="app" class="app">
     <div class="topbar">
       <div class="topbar-left">
-        <button id="readBtn" class="btn" type="button" title="读取最新系统剪贴板">
-          <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="4" y="3" width="8" height="11" rx="1.5" />
-            <path d="M6 3V2.2A1.2 1.2 0 0 1 7.2 1h1.6A1.2 1.2 0 0 1 10 2.2V3" />
+        <button id="readBtn" class="btn" type="button" title="读取最新系统剪贴板 (Ctrl+Shift+R)">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="8" y="2" width="8" height="4" rx="1" />
+            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
           </svg>
-          <span>读取剪贴板</span>
+          <span>读取</span>
         </button>
-        <button id="clearBtn" class="btn btn-ghost" type="button" title="清空当前文本">清空</button>
+        <button id="historyBtn" class="btn btn-icon-text" type="button" title="从最近剪贴板历史中快速选取">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+            <path d="M12 7v5l4 2" />
+          </svg>
+          <span>历史</span>
+        </button>
+        <button id="clearBtn" class="btn btn-ghost" type="button" title="清空当前文本">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18" />
+            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+          </svg>
+          <span>清空</span>
+        </button>
       </div>
       <div class="topbar-right">
-        <button id="autoCopyToggle" class="auto-toggle active" type="button" title="转换后自动写回剪贴板">
+        <button id="searchToggleBtn" class="btn btn-icon" type="button" title="快速搜索工具 (Ctrl+K)" aria-label="搜索工具" aria-pressed="false">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+        </button>
+        <button id="autoCopyToggle" class="auto-toggle active" type="button" title="转换后自动写回系统剪贴板" aria-pressed="true">
           <span class="dot"></span>
           <span>自动复制</span>
         </button>
+      </div>
+    </div>
+
+    <div id="clipNotice" class="clip-notice hidden" role="status">
+      <span id="clipNoticeText" class="clip-notice-text">检测到新的剪贴板内容</span>
+      <div class="clip-notice-actions">
+        <button id="clipNoticeLoadBtn" class="mini-btn mini-btn-accent" type="button">载入</button>
+        <button id="clipNoticeDismissBtn" class="mini-btn" type="button">忽略</button>
       </div>
     </div>
 
@@ -390,38 +798,58 @@
         id="editor"
         class="editor"
         spellcheck="false"
-        placeholder="点击「读取剪贴板」或在此直接粘贴/输入文本..."
+        placeholder="点击「读取」载入剪贴板，或直接粘贴/输入文本（右键更多操作）..."
       ></textarea>
       <div class="editor-meta">
-        <span id="hintTag">就绪</span>
-        <span id="statsText">0 字符 · 0 行</span>
+        <div class="smart-left">
+          <span id="colorSwatch" class="color-swatch hidden" aria-hidden="true"></span>
+          <span id="hintTag" class="hint-tag">就绪</span>
+          <div id="smartActions" class="smart-actions"></div>
+        </div>
+        <span id="statsText" class="stats-text" title="字符数与行数">0 字 · 0 行</span>
       </div>
     </div>
 
-    <div id="catTabs" class="cat-tabs" role="tablist">
-      <button class="cat-tab active" data-cat="json" type="button">JSON</button>
-      <button class="cat-tab" data-cat="encode" type="button">编码</button>
-      <button class="cat-tab" data-cat="time" type="button">时间</button>
-      <button class="cat-tab" data-cat="naming" type="button">命名</button>
-      <button class="cat-tab" data-cat="clean" type="button">清理</button>
+    <div id="searchWrap" class="search-wrap hidden">
+      <input
+        id="toolSearchInput"
+        class="tool-search"
+        type="text"
+        placeholder="搜索全部 40 个工具（如 jwt / md5 / sql / uuid / camel）..."
+        autocomplete="off"
+      />
+      <button id="searchClearBtn" class="search-clear hidden" type="button" title="清除搜索" aria-label="清除搜索">×</button>
     </div>
 
-    <div id="toolGrid" class="tool-grid"></div>
+    <div id="catTabs" class="cat-tabs" role="tablist" aria-label="工具分类"></div>
+
+    <div id="toolGrid" class="tool-grid" role="region" aria-label="转换工具列表"></div>
 
     <div class="footer">
-      <button id="undoBtn" class="btn btn-undo" type="button" disabled title="撤销上一步转换或编辑">
-        <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M5.5 4.5 2.5 7.5l3 3" />
-          <path d="M3 7.5h6.5a3.5 3.5 0 1 1 0 7H7" />
+      <button id="undoBtn" class="btn btn-icon" type="button" disabled title="撤销上一步 (Ctrl+Z)" aria-label="撤销">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 14 4 9l5-5" />
+          <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />
         </svg>
-        <span>撤销</span>
       </button>
-      <button id="copyBtn" class="btn btn-primary btn-copy" type="button" title="将当前文本写回剪贴板">
-        <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="5" y="5" width="8" height="9" rx="1.5" />
-          <path d="M3.5 11H3a1.5 1.5 0 0 1-1.5-1.5v-6A1.5 1.5 0 0 1 3 2h5.5A1.5 1.5 0 0 1 10 3.5V4" />
+      <button id="redoBtn" class="btn btn-icon" type="button" disabled title="重做 (Ctrl+Y)" aria-label="重做">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m15 14 5-5-5-5" />
+          <path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13" />
         </svg>
-        <span>一键复制回剪贴板</span>
+      </button>
+      <button id="pinHistoryBtn" class="btn" type="button" title="将当前文本保存到剪贴板历史并星标置顶">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+        </svg>
+        <span>存星标</span>
+      </button>
+      <button id="copyBtn" class="btn btn-primary btn-copy" type="button" title="将当前文本写回系统剪贴板 (Ctrl+Shift+C)">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+          <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+        </svg>
+        <span>复制回剪贴板</span>
       </button>
     </div>
   </div>
@@ -429,671 +857,2339 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script>
-    (function () {
-      "use strict";
+(() => {
+'use strict';
+// 沙箱插件宿主通信桥封装（RPC + 明暗主题/字体缩放适配 + 宿主实时事件 + 消息总线调用）
+const PLUGIN_ID = 'custom.clipboard-toolkit';
+const RPC_TIMEOUT_MS = 10000;
+const UNSAFE_CSS_VALUE_RE = /url\s*\(|expression\s*\(|;/i;
 
-      const PLUGIN_ID = "custom.clipboard-toolkit";
-      const RPC_TIMEOUT_MS = 8000;
-      const MAX_HISTORY = 30;
-      const BJ_OFFSET_MS = 8 * 60 * 60 * 1000;
+const pendingRpc = new Map();
+let rpcSeq = 0;
 
-      // RPC 通信状态
-      const pending = new Map();
-      let reqSeq = 0;
+const contextListeners = new Set();
+const hostEventListeners = new Set();
+const busCallListeners = new Set();
 
-      // 应用状态（严格不使用任何 Storage API）
-      const state = {
-        activeCat: "json",
-        autoCopy: true,
-        autoReadOnFocus: true,
-        history: [],
-        lastClipboardText: null,
-        initialized: false,
-        lastFocusReadAt: 0,
-        toastTimer: null
+function createReqId() {
+  const rand =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  return `tk-${++rpcSeq}-${rand}`;
+}
+
+// 与宿主 themeEngine 对齐的明暗基线令牌：防止部分主题省略可选变量时回退到固定浅色
+const THEME_BASE_TOKENS = {
+  light: {
+    '--td-card-bg': 'rgba(255, 255, 255, 0.66)',
+    '--td-card-border': 'rgba(148, 163, 184, 0.28)',
+    '--td-text-primary': '#0f172a',
+    '--td-text-secondary': '#334155',
+    '--td-text-muted': '#64748b',
+    '--td-item-bg': 'rgba(255, 255, 255, 0.56)',
+    '--td-item-border': 'transparent',
+    '--td-item-radius': '10px',
+    '--td-accent': '#2563eb',
+    '--td-on-accent': '#ffffff',
+    '--td-danger': '#e11d48',
+    '--td-success': '#16a34a',
+    '--td-warning': '#d97706',
+    '--td-scrim-rgb': '15 23 42',
+    '--td-scrim-base-alpha': '0.1',
+  },
+  dark: {
+    '--td-card-bg': 'rgb(34 40 52 / 0.72)',
+    '--td-card-border': 'rgb(255 255 255 / 0.14)',
+    '--td-text-primary': '#f1f5f9',
+    '--td-text-secondary': '#cbd5e1',
+    '--td-text-muted': '#94a3b8',
+    '--td-item-bg': 'rgb(255 255 255 / 0.06)',
+    '--td-item-border': 'transparent',
+    '--td-item-radius': '10px',
+    '--td-accent': '#38bdf8',
+    '--td-on-accent': '#0b1220',
+    '--td-danger': '#fb7185',
+    '--td-success': '#4ade80',
+    '--td-warning': '#fbbf24',
+    '--td-scrim-rgb': '255 255 255',
+    '--td-scrim-base-alpha': '0.12',
+  },
+};
+
+const appliedTokenKeys = new Set();
+
+function parseColorRgb(raw) {
+  if (typeof raw !== 'string') return null;
+  const text = raw.trim();
+  if (!text) return null;
+
+  if (text.startsWith('#')) {
+    const hex = text.slice(1);
+    if (/^[0-9a-f]{3,4}$/i.test(hex)) {
+      return [
+        Number.parseInt(hex[0] + hex[0], 16),
+        Number.parseInt(hex[1] + hex[1], 16),
+        Number.parseInt(hex[2] + hex[2], 16),
+      ];
+    }
+    if (/^[0-9a-f]{6}(?:[0-9a-f]{2})?$/i.test(hex)) {
+      return [
+        Number.parseInt(hex.slice(0, 2), 16),
+        Number.parseInt(hex.slice(2, 4), 16),
+        Number.parseInt(hex.slice(4, 6), 16),
+      ];
+    }
+    return null;
+  }
+
+  const match = /^rgba?\(([^)]+)\)$/i.exec(text);
+  if (!match) return null;
+  const parts = match[1]
+    .split(/[,/\s]+/)
+    .map((part) => Number.parseFloat(part.trim()))
+    .filter((num) => Number.isFinite(num));
+  if (parts.length < 3) return null;
+  return [parts[0], parts[1], parts[2]];
+}
+
+// 依据 --td-text-primary（缺省回退 --td-card-bg）计算明暗方案，与宿主 schemeFromTokens 保持一致
+function resolveThemeScheme(tokens) {
+  const textRgb = parseColorRgb(tokens['--td-text-primary']);
+  if (textRgb) {
+    const luminance = (0.2126 * textRgb[0] + 0.7152 * textRgb[1] + 0.0722 * textRgb[2]) / 255;
+    return luminance > 0.5 ? 'dark' : 'light';
+  }
+  const bgRgb = parseColorRgb(tokens['--td-card-bg']);
+  if (bgRgb) {
+    const luminance = (0.2126 * bgRgb[0] + 0.7152 * bgRgb[1] + 0.0722 * bgRgb[2]) / 255;
+    return luminance < 0.5 ? 'dark' : 'light';
+  }
+  return 'light';
+}
+
+function applyThemeTokens(tokens) {
+  if (!tokens || typeof tokens !== 'object') return;
+  const rootEl = document.documentElement;
+  const rootStyle = rootEl.style;
+
+  const incoming = {};
+  for (const [key, value] of Object.entries(tokens)) {
+    if (
+      key.startsWith('--td-') &&
+      typeof value === 'string' &&
+      !UNSAFE_CSS_VALUE_RE.test(value)
+    ) {
+      const trimmed = value.trim();
+      if (trimmed) {
+        incoming[key] = trimmed;
+      }
+    }
+  }
+
+  // 显式同步 color-scheme 与宿主一致，避免 WebView2/Chromium 因父子 color-scheme 不匹配强绘白底
+  const scheme = resolveThemeScheme(incoming);
+  rootEl.dataset.tdScheme = scheme;
+  rootStyle.colorScheme = scheme;
+  const schemeMeta = document.querySelector('meta[name="color-scheme"]');
+  if (schemeMeta) {
+    schemeMeta.setAttribute('content', scheme);
+  }
+
+  const merged = { ...THEME_BASE_TOKENS[scheme], ...incoming };
+
+  for (const oldKey of appliedTokenKeys) {
+    if (!(oldKey in merged)) {
+      rootStyle.removeProperty(oldKey);
+      appliedTokenKeys.delete(oldKey);
+    }
+  }
+
+  for (const [key, value] of Object.entries(merged)) {
+    rootStyle.setProperty(key, value);
+    appliedTokenKeys.add(key);
+  }
+
+  // 派生条目边框与悬停表面色：优先尊重主题显式声明，否则由当前主题令牌动态混合
+  const explicitItemBorder = incoming['--td-item-border'];
+  const normalizedItemBorder = explicitItemBorder ? explicitItemBorder.toLowerCase() : '';
+  if (
+    normalizedItemBorder &&
+    normalizedItemBorder !== 'transparent' &&
+    normalizedItemBorder !== 'none'
+  ) {
+    rootStyle.setProperty('--tk-surface-border', 'var(--td-item-border)');
+  } else {
+    rootStyle.setProperty(
+      '--tk-surface-border',
+      'color-mix(in srgb, var(--td-card-border) 72%, rgb(var(--td-scrim-rgb) / 0.18))',
+    );
+  }
+
+  if (incoming['--td-item-hover-bg']) {
+    rootStyle.setProperty('--tk-item-hover-bg', 'var(--td-item-hover-bg)');
+  } else {
+    rootStyle.setProperty(
+      '--tk-item-hover-bg',
+      'color-mix(in srgb, var(--td-accent) 12%, var(--td-item-bg))',
+    );
+  }
+}
+
+function callHost(method, params = {}) {
+  return new Promise((resolve, reject) => {
+    const reqId = createReqId();
+    const timer = setTimeout(() => {
+      if (!pendingRpc.delete(reqId)) return;
+      reject(new Error('宿主响应超时'));
+    }, RPC_TIMEOUT_MS);
+    pendingRpc.set(reqId, { resolve, reject, timer });
+    try {
+      window.parent.postMessage(
+        {
+          type: 'td-rpc-request',
+          pluginId: PLUGIN_ID,
+          reqId,
+          method,
+          params,
+        },
+        '*',
+      );
+    } catch (err) {
+      clearTimeout(timer);
+      pendingRpc.delete(reqId);
+      reject(err);
+    }
+  });
+}
+
+function onHostContext(listener) {
+  contextListeners.add(listener);
+  return () => contextListeners.delete(listener);
+}
+
+function onHostEvent(listener) {
+  hostEventListeners.add(listener);
+  return () => hostEventListeners.delete(listener);
+}
+
+function onBusCall(listener) {
+  busCallListeners.add(listener);
+  return () => busCallListeners.delete(listener);
+}
+
+window.addEventListener('message', (event) => {
+  // 仅接受来自宿主父窗口的消息，防止第三方窗口伪造指令
+  if (event.source !== window.parent) return;
+  const data = event.data;
+  if (!data || typeof data !== 'object') return;
+
+  if (data.type === 'td-plugin-context') {
+    if (data.pluginId !== undefined && data.pluginId !== PLUGIN_ID) return;
+    applyThemeTokens(data.themeTokens);
+    for (const listener of contextListeners) {
+      listener(data);
+    }
+    return;
+  }
+
+  if (data.type === 'td-host-event' && typeof data.event === 'string') {
+    if (data.pluginId !== undefined && data.pluginId !== PLUGIN_ID) return;
+    for (const listener of hostEventListeners) {
+      listener(data.event, data.payload || {});
+    }
+    return;
+  }
+
+  if (data.type === 'td-bus-call' && data.call && typeof data.call === 'object') {
+    for (const listener of busCallListeners) {
+      listener(data.call);
+    }
+    return;
+  }
+
+  if (data.type === 'td-rpc-response' && data.pluginId === PLUGIN_ID) {
+    const req = pendingRpc.get(data.reqId);
+    if (!req) return;
+    clearTimeout(req.timer);
+    pendingRpc.delete(data.reqId);
+    if (data.error) {
+      req.reject(new Error(String(data.error)));
+    } else {
+      req.resolve(data.result);
+    }
+  }
+});
+
+
+// 开发者瑞士军刀核心纯函数引擎：零外部依赖，兼容浏览器内联与 Node.js 单测导入
+const BJ_OFFSET_MS = 8 * 60 * 60 * 1000;
+
+function pad2(num) {
+  return String(num).padStart(2, '0');
+}
+
+function pad3(num) {
+  return String(num).padStart(3, '0');
+}
+
+function resolveJsonIndent(options) {
+  const raw = options && options.jsonIndent;
+  if (raw === '4' || raw === 4) return 4;
+  if (raw === 'tab' || raw === '\t') return '\t';
+  return 2;
+}
+
+function resolveTimezoneMode(options) {
+  const mode = options && options.timezoneMode;
+  if (mode === 'local' || mode === 'utc' || mode === 'beijing') return mode;
+  return 'beijing';
+}
+
+function timezoneLabel(mode) {
+  if (mode === 'local') return '本地时间';
+  if (mode === 'utc') return 'UTC 时间';
+  return '北京时间';
+}
+
+// ==========================================
+// 1. JSON 与数据工具
+// ==========================================
+function parseJsonWithLocation(text) {
+  try {
+    return JSON.parse(text);
+  } catch (err) {
+    const msg = err && err.message ? err.message : 'JSON 语法错误';
+    const posMatch = /position\s+(\d+)/i.exec(msg);
+    if (posMatch) {
+      const pos = Number(posMatch[1]);
+      const prefix = text.slice(0, pos);
+      const lines = prefix.split(/\r\n|\r|\n/);
+      const line = lines.length;
+      const col = lines[lines.length - 1].length + 1;
+      throw new Error(`第 ${line} 行第 ${col} 列语法错误`);
+    }
+    throw new Error(msg);
+  }
+}
+
+function sortObjectKeysDeep(value) {
+  if (Array.isArray(value)) {
+    return value.map(sortObjectKeysDeep);
+  }
+  if (value !== null && typeof value === 'object') {
+    const sorted = {};
+    for (const key of Object.keys(value).sort((a, b) => a.localeCompare(b))) {
+      sorted[key] = sortObjectKeysDeep(value[key]);
+    }
+    return sorted;
+  }
+  return value;
+}
+function jsonFormat(text, options) {
+  const parsed = parseJsonWithLocation(text);
+  return JSON.stringify(parsed, null, resolveJsonIndent(options));
+}
+function jsonMinify(text) {
+  const parsed = parseJsonWithLocation(text);
+  return JSON.stringify(parsed);
+}
+function jsonSortKeys(text, options) {
+  const parsed = parseJsonWithLocation(text);
+  return {
+    result: JSON.stringify(sortObjectKeysDeep(parsed), null, resolveJsonIndent(options)),
+    label: '已按 Key 字典序美化',
+  };
+}
+function jsonEscape(text) {
+  return JSON.stringify(text).slice(1, -1);
+}
+function jsonUnescape(text) {
+  const trimmed = text.trim();
+  if (trimmed.startsWith('"') && trimmed.endsWith('"')) {
+    const parsed = JSON.parse(trimmed);
+    if (typeof parsed === 'string') return parsed;
+  }
+  // 兼容无外层引号的转义片段（如 {\"a\":1}\n\"b\"）
+  let escaped = '';
+  let backslashes = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (ch === '\\') {
+      backslashes += 1;
+      escaped += ch;
+      continue;
+    }
+    if (ch === '"' && backslashes % 2 === 0) {
+      escaped += '\\"';
+    } else {
+      escaped += ch;
+    }
+    backslashes = 0;
+  }
+  return JSON.parse(`"${escaped}"`);
+}
+function jsonQueryToggle(text, options) {
+  const trimmed = text.trim();
+  if (!trimmed) throw new Error('请输入 JSON 对象或 Query 参数');
+
+  // 情况 1：JSON 对象 -> Query 字符串
+  if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+    const parsed = parseJsonWithLocation(trimmed);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('仅支持扁平或嵌套 JSON 对象转 Query');
+    }
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(parsed)) {
+      if (v === undefined || v === null) continue;
+      if (Array.isArray(v)) {
+        for (const item of v) {
+          params.append(k, typeof item === 'object' ? JSON.stringify(item) : String(item));
+        }
+      } else if (typeof v === 'object') {
+        params.append(k, JSON.stringify(v));
+      } else {
+        params.append(k, String(v));
+      }
+    }
+    return { result: params.toString(), label: 'JSON 已转为 Query 参数' };
+  }
+
+  // 情况 2：URL 或 Query 字符串 -> JSON 对象
+  let queryStr = trimmed;
+  if (/^https?:\/\//i.test(trimmed)) {
+    const url = new URL(trimmed);
+    queryStr = url.search.replace(/^\?/, '');
+  } else {
+    const qIdx = trimmed.indexOf('?');
+    if (qIdx >= 0) queryStr = trimmed.slice(qIdx + 1);
+    const hashIdx = queryStr.indexOf('#');
+    if (hashIdx >= 0) queryStr = queryStr.slice(0, hashIdx);
+  }
+  if (!queryStr || !queryStr.includes('=')) {
+    throw new Error('未识别到有效的 JSON 对象或 Query 参数');
+  }
+
+  const params = new URLSearchParams(queryStr);
+  const obj = {};
+  for (const [k, v] of params.entries()) {
+    if (Object.prototype.hasOwnProperty.call(obj, k)) {
+      if (Array.isArray(obj[k])) obj[k].push(v);
+      else obj[k] = [obj[k], v];
+    } else {
+      obj[k] = v;
+    }
+  }
+  return {
+    result: JSON.stringify(obj, null, resolveJsonIndent(options)),
+    label: 'Query 参数已转为 JSON',
+  };
+}
+
+// ==========================================
+// 2. 编解码与协议工具
+// ==========================================
+function base64Encode(text) {
+  const bytes = new TextEncoder().encode(text);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+function base64Decode(text) {
+  let normalized = text.trim().replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
+  if (!normalized || !/^[A-Za-z0-9+/=]+$/.test(normalized)) {
+    throw new Error('包含非法 Base64 字符');
+  }
+  const mod = normalized.length % 4;
+  if (mod === 2) normalized += '==';
+  else if (mod === 3) normalized += '=';
+  else if (mod === 1) throw new Error('无效的 Base64 长度');
+
+  const binary = atob(normalized);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+}
+function urlEncode(text) {
+  return encodeURIComponent(text);
+}
+function urlDecode(text) {
+  return decodeURIComponent(text.trim().replace(/\+/g, '%20'));
+}
+function unicodeEncode(text) {
+  let out = '';
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    if (code > 127) {
+      out += '\\u' + code.toString(16).padStart(4, '0');
+    } else {
+      out += text[i];
+    }
+  }
+  return out;
+}
+function unicodeDecode(text) {
+  const hasEscape = /\\u[0-9a-fA-F]{4}|\\u\{[0-9a-fA-F]+\}/.test(text);
+  if (!hasEscape) {
+    throw new Error('未发现 \\uXXXX 转义序列');
+  }
+  return text
+    .replace(/\\u\{([0-9a-fA-F]+)\}/g, (_m, hex) => String.fromCodePoint(Number.parseInt(hex, 16)))
+    .replace(/\\u([0-9a-fA-F]{4})/g, (_m, hex) => String.fromCharCode(Number.parseInt(hex, 16)));
+}
+
+const HTML_ENTITY_MAP = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
+function htmlEncode(text) {
+  return text.replace(/[&<>"']/g, (ch) => HTML_ENTITY_MAP[ch]);
+}
+function htmlDecode(text) {
+  const named = {
+    amp: '&',
+    lt: '<',
+    gt: '>',
+    quot: '"',
+    apos: "'",
+    nbsp: ' ',
+  };
+  return text.replace(/&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g, (full, entity) => {
+    if (entity.startsWith('#x') || entity.startsWith('#X')) {
+      const code = Number.parseInt(entity.slice(2), 16);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : full;
+    }
+    if (entity.startsWith('#')) {
+      const code = Number.parseInt(entity.slice(1), 10);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : full;
+    }
+    const lower = entity.toLowerCase();
+    return Object.prototype.hasOwnProperty.call(named, lower) ? named[lower] : full;
+  });
+}
+function jwtDecode(text, options) {
+  const raw = text.trim().replace(/^Bearer\s+/i, '');
+  const parts = raw.split('.');
+  if (parts.length !== 3 || !parts[0] || !parts[1]) {
+    throw new Error('不是标准三段式 JWT Token');
+  }
+  let header;
+  let payload;
+  try {
+    header = JSON.parse(base64Decode(parts[0]));
+    payload = JSON.parse(base64Decode(parts[1]));
+  } catch {
+    throw new Error('JWT Header 或 Payload 解析失败');
+  }
+
+  const tzMode = resolveTimezoneMode(options);
+  const meta = {};
+  if (typeof payload.iat === 'number') {
+    meta.issuedAt = formatTimestampByMode(payload.iat * 1000, tzMode, false);
+  }
+  if (typeof payload.nbf === 'number') {
+    meta.notBefore = formatTimestampByMode(payload.nbf * 1000, tzMode, false);
+  }
+  if (typeof payload.exp === 'number') {
+    const expMs = payload.exp * 1000;
+    const expired = Date.now() > expMs;
+    meta.expiresAt = formatTimestampByMode(expMs, tzMode, false);
+    meta.status = expired ? '已过期' : '有效期内';
+  }
+
+  const out = {
+    header,
+    payload,
+    signature: parts[2] ? `${parts[2].slice(0, 16)}... (${parts[2].length} chars)` : '(unsigned)',
+  };
+  if (Object.keys(meta).length > 0) {
+    out._timeInfo = meta;
+  }
+
+  return {
+    result: JSON.stringify(out, null, resolveJsonIndent(options)),
+    label: meta.status ? `JWT 解码完成 (${meta.status})` : 'JWT 解码完成',
+  };
+}
+function urlParse(text, options) {
+  const raw = text.trim();
+  let parsed;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    throw new Error('请输入包含协议的完整 URL (如 https://...)');
+  }
+  const query = {};
+  for (const [k, v] of parsed.searchParams.entries()) {
+    if (Object.prototype.hasOwnProperty.call(query, k)) {
+      if (Array.isArray(query[k])) query[k].push(v);
+      else query[k] = [query[k], v];
+    } else {
+      query[k] = v;
+    }
+  }
+  const info = {
+    protocol: parsed.protocol.replace(/:$/, ''),
+    host: parsed.host,
+    hostname: parsed.hostname,
+    port: parsed.port || '(default)',
+    pathname: parsed.pathname,
+    query,
+    hash: parsed.hash || '',
+  };
+  return {
+    result: JSON.stringify(info, null, resolveJsonIndent(options)),
+    label: `URL 解析完成 (${Object.keys(query).length} 个参数)`,
+  };
+}
+
+// ==========================================
+// 3. 时间工具（支持 北京时间 / 本地时间 / UTC）
+// ==========================================
+function formatTimestampByMode(ms, tzMode, includeMs) {
+  const mode = tzMode || 'beijing';
+  const baseDate = new Date(ms);
+  if (Number.isNaN(baseDate.getTime())) {
+    throw new Error('无效的时间戳');
+  }
+
+  let y;
+  let m;
+  let d;
+  let hh;
+  let mm;
+  let ss;
+  let msPart;
+
+  if (mode === 'local') {
+    y = baseDate.getFullYear();
+    m = pad2(baseDate.getMonth() + 1);
+    d = pad2(baseDate.getDate());
+    hh = pad2(baseDate.getHours());
+    mm = pad2(baseDate.getMinutes());
+    ss = pad2(baseDate.getSeconds());
+    msPart = pad3(baseDate.getMilliseconds());
+  } else {
+    const shifted = new Date(mode === 'beijing' ? ms + BJ_OFFSET_MS : ms);
+    y = shifted.getUTCFullYear();
+    m = pad2(shifted.getUTCMonth() + 1);
+    d = pad2(shifted.getUTCDate());
+    hh = pad2(shifted.getUTCHours());
+    mm = pad2(shifted.getUTCMinutes());
+    ss = pad2(shifted.getUTCSeconds());
+    msPart = pad3(shifted.getUTCMilliseconds());
+  }
+
+  const text = `${y}-${m}-${d} ${hh}:${mm}:${ss}`;
+  return includeMs ? `${text}.${msPart}` : text;
+}
+function parseToEpochMs(rawText, options) {
+  const s = (rawText || '').trim();
+  if (!s) throw new Error('请输入时间戳或日期字符串');
+
+  if (/^-?\d{10}$/.test(s)) {
+    return { ms: Number(s) * 1000, kind: 'sec', hasMs: false };
+  }
+  if (/^-?\d{13}$/.test(s)) {
+    return { ms: Number(s), kind: 'ms', hasMs: true };
+  }
+  if (/(?:Z|[+-]\d{2}:?\d{2})$/i.test(s)) {
+    const parsed = Date.parse(s);
+    if (!Number.isNaN(parsed)) {
+      return { ms: parsed, kind: 'date', hasMs: /\.\d{1,3}/.test(s) };
+    }
+  }
+
+  const match = s.match(
+    /^(\d{4})[-/年](\d{1,2})[-/月](\d{1,2})[日]?(?:[ T](\d{1,2})(?::(\d{1,2})(?::(\d{1,2})(?:\.(\d{1,3}))?)?)?)?$/,
+  );
+  if (match) {
+    const year = Number(match[1]);
+    const month = Number(match[2]) - 1;
+    const day = Number(match[3]);
+    const hour = Number(match[4] || 0);
+    const min = Number(match[5] || 0);
+    const sec = Number(match[6] || 0);
+    const msPart = Number((match[7] || '0').padEnd(3, '0'));
+    const tzMode = resolveTimezoneMode(options);
+    let epochMs;
+    if (tzMode === 'local') {
+      epochMs = new Date(year, month, day, hour, min, sec, msPart).getTime();
+    } else if (tzMode === 'utc') {
+      epochMs = Date.UTC(year, month, day, hour, min, sec, msPart);
+    } else {
+      epochMs = Date.UTC(year, month, day, hour, min, sec, msPart) - BJ_OFFSET_MS;
+    }
+    return { ms: epochMs, kind: 'date', hasMs: Boolean(match[7]) };
+  }
+
+  const fallback = Date.parse(s);
+  if (!Number.isNaN(fallback)) {
+    return { ms: fallback, kind: 'date', hasMs: /\.\d{1,3}/.test(s) };
+  }
+  throw new Error('无法识别的时间格式');
+}
+function timeSmartConvert(text, options) {
+  const tzMode = resolveTimezoneMode(options);
+  const info = parseToEpochMs(text, options);
+  if (info.kind === 'sec') {
+    return {
+      result: formatTimestampByMode(info.ms, tzMode, false),
+      label: `已转为${timezoneLabel(tzMode)}`,
+    };
+  }
+  if (info.kind === 'ms') {
+    return {
+      result: formatTimestampByMode(info.ms, tzMode, true),
+      label: `已转为${timezoneLabel(tzMode)}(含毫秒)`,
+    };
+  }
+  const out = info.hasMs ? String(info.ms) : String(Math.floor(info.ms / 1000));
+  return {
+    result: out,
+    label: info.hasMs ? '已转为 13 位毫秒时间戳' : '已转为 10 位秒时间戳',
+  };
+}
+function timeToSec(text, options) {
+  const info = parseToEpochMs(text, options);
+  return String(Math.floor(info.ms / 1000));
+}
+function timeToMs(text, options) {
+  const info = parseToEpochMs(text, options);
+  return String(info.ms);
+}
+function timeToIso(text, options) {
+  const info = parseToEpochMs(text, options);
+  return new Date(info.ms).toISOString();
+}
+function timeNow(_text, options) {
+  const tzMode = resolveTimezoneMode(options);
+  const now = Date.now();
+  const formatted = formatTimestampByMode(now, tzMode, false);
+  return {
+    result: `${formatted}\n${Math.floor(now / 1000)}\n${now}`,
+    label: `已生成当前${timezoneLabel(tzMode)}与时间戳`,
+  };
+}
+
+// ==========================================
+// 4. 命名风格转换（支持多行逐行转换）
+// ==========================================
+function splitWords(line) {
+  const normalized = line
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+    .replace(/[_\-.\s/\\]+/g, ' ')
+    .trim();
+  if (!normalized) return [];
+  return normalized.split(' ').filter(Boolean);
+}
+
+function convertLinesNaming(text, formatter) {
+  return text
+    .split(/\r\n|\r|\n/)
+    .map((line) => {
+      if (!line.trim()) return '';
+      const words = splitWords(line);
+      if (words.length === 0) return line;
+      return formatter(words);
+    })
+    .join('\n');
+}
+function toCamelCase(text) {
+  return convertLinesNaming(text, (words) =>
+    words
+      .map((w, idx) => {
+        const lower = w.toLowerCase();
+        return idx === 0 ? lower : lower.charAt(0).toUpperCase() + lower.slice(1);
+      })
+      .join(''),
+  );
+}
+function toPascalCase(text) {
+  return convertLinesNaming(text, (words) =>
+    words
+      .map((w) => {
+        const lower = w.toLowerCase();
+        return lower.charAt(0).toUpperCase() + lower.slice(1);
+      })
+      .join(''),
+  );
+}
+function toSnakeCase(text) {
+  return convertLinesNaming(text, (words) => words.map((w) => w.toLowerCase()).join('_'));
+}
+function toKebabCase(text) {
+  return convertLinesNaming(text, (words) => words.map((w) => w.toLowerCase()).join('-'));
+}
+function toUpperCase(text) {
+  return convertLinesNaming(text, (words) => words.map((w) => w.toUpperCase()).join('_'));
+}
+function toTitleCase(text) {
+  return convertLinesNaming(text, (words) =>
+    words
+      .map((w) => {
+        const lower = w.toLowerCase();
+        return lower.charAt(0).toUpperCase() + lower.slice(1);
+      })
+      .join(' '),
+  );
+}
+
+// ==========================================
+// 5. 文本清理、排序与结构化提取
+// ==========================================
+function cleanSpacesAndBlankLines(text) {
+  const lines = text
+    .split(/\r\n|\r|\n/)
+    .map((line) => line.trim().replace(/[ \t\u00A0]+/g, ' '));
+
+  const cleaned = [];
+  let prevEmpty = true;
+  for (let i = 0; i < lines.length; i += 1) {
+    const isEmpty = lines[i] === '';
+    if (isEmpty) {
+      if (!prevEmpty) {
+        cleaned.push('');
+        prevEmpty = true;
+      }
+    } else {
+      cleaned.push(lines[i]);
+      prevEmpty = false;
+    }
+  }
+  while (cleaned.length > 0 && cleaned[cleaned.length - 1] === '') {
+    cleaned.pop();
+  }
+  return cleaned.join('\n');
+}
+function dedupeLines(text) {
+  const lines = text.split(/\r\n|\r|\n/);
+  const seen = new Set();
+  const result = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    if (!seen.has(lines[i])) {
+      seen.add(lines[i]);
+      result.push(lines[i]);
+    }
+  }
+  const removed = lines.length - result.length;
+  return {
+    result: result.join('\n'),
+    label: removed > 0 ? `行去重完成，移除 ${removed} 行` : '无重复行',
+  };
+}
+function sortLinesAsc(text) {
+  const lines = text.split(/\r\n|\r|\n/);
+  const sorted = [...lines].sort((a, b) => a.localeCompare(b, 'zh-CN', { numeric: true }));
+  return { result: sorted.join('\n'), label: `已升序排列 ${sorted.length} 行` };
+}
+function sortLinesDesc(text) {
+  const lines = text.split(/\r\n|\r|\n/);
+  const sorted = [...lines].sort((a, b) => b.localeCompare(a, 'zh-CN', { numeric: true }));
+  return { result: sorted.join('\n'), label: `已降序排列 ${sorted.length} 行` };
+}
+function extractUrls(text) {
+  const regex = /(?:https?|ftp):\/\/[^\s<>"'`\u3000\uFF0C\u3002\uFF1B\uFF09\u3011]+/gi;
+  const matches = text.match(regex) || [];
+  const cleaned = [];
+  const seen = new Set();
+  for (let i = 0; i < matches.length; i += 1) {
+    const url = matches[i].replace(/[.,;:!?)\]]+$/, '');
+    if (url && !seen.has(url)) {
+      seen.add(url);
+      cleaned.push(url);
+    }
+  }
+  if (cleaned.length === 0) {
+    throw new Error('未提取到任何 URL');
+  }
+  return {
+    result: cleaned.join('\n'),
+    label: `已提取 ${cleaned.length} 条 URL`,
+  };
+}
+function extractEmailsAndIps(text) {
+  const emailRe = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+  const ipRe = /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g;
+  const found = [];
+  const seen = new Set();
+  for (const item of [...(text.match(emailRe) || []), ...(text.match(ipRe) || [])]) {
+    if (!seen.has(item)) {
+      seen.add(item);
+      found.push(item);
+    }
+  }
+  if (found.length === 0) {
+    throw new Error('未提取到邮箱或 IPv4 地址');
+  }
+  return {
+    result: found.join('\n'),
+    label: `已提取 ${found.length} 条邮箱/IP`,
+  };
+}
+function linesToSqlIn(text) {
+  const items = text
+    .split(/[\r\n,，;；\t]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (items.length === 0) {
+    throw new Error('未识别到可转换的列表项');
+  }
+  const unique = Array.from(new Set(items));
+  const allNumeric = unique.every((item) => /^-?\d+(?:\.\d+)?$/.test(item));
+  const formatted = allNumeric
+    ? `(${unique.join(', ')})`
+    : `(${unique.map((s) => `'${s.replace(/'/g, "''")}'`).join(', ')})`;
+  return {
+    result: formatted,
+    label: `已生成 SQL IN 列表 (${unique.length} 项)`,
+  };
+}
+
+// ==========================================
+// 6. 哈希、生成与颜色转换工具
+// ==========================================
+async function webCryptoHash(algorithm, text) {
+  if (typeof crypto === 'undefined' || !crypto.subtle) {
+    throw new Error('当前环境不支持 Web Crypto 哈希');
+  }
+  const data = new TextEncoder().encode(text);
+  const digest = await crypto.subtle.digest(algorithm, data);
+  const bytes = new Uint8Array(digest);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+async function hashSha256(text) {
+  const hex = await webCryptoHash('SHA-256', text);
+  return { result: hex, label: 'SHA-256 计算完成' };
+}
+async function hashSha1(text) {
+  const hex = await webCryptoHash('SHA-1', text);
+  return { result: hex, label: 'SHA-1 计算完成' };
+}
+
+// 纯 JS 标准 RFC 1321 MD5（完整支持 UTF-8）
+function md5LeftRotate(x, c) {
+  return (x << c) | (x >>> (32 - c));
+}
+function hashMd5(text) {
+  const bytes = new TextEncoder().encode(text);
+  const bitLen = bytes.length * 8;
+  const withOneLen = bytes.length + 1;
+  const padZeroLen = (56 - (withOneLen % 64) + 64) % 64;
+  const totalLen = withOneLen + padZeroLen + 8;
+  const buf = new Uint8Array(totalLen);
+  buf.set(bytes);
+  buf[bytes.length] = 0x80;
+
+  const view = new DataView(buf.buffer);
+  view.setUint32(totalLen - 8, bitLen >>> 0, true);
+  view.setUint32(totalLen - 4, Math.floor(bitLen / 0x100000000) >>> 0, true);
+
+  const shifts = [
+    7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+    5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+    4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+    6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21,
+  ];
+  const K = new Uint32Array(64);
+  for (let i = 0; i < 64; i += 1) {
+    K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 0x100000000) >>> 0;
+  }
+
+  let a0 = 0x67452301;
+  let b0 = 0xefcdab89;
+  let c0 = 0x98badcfe;
+  let d0 = 0x10325476;
+
+  for (let offset = 0; offset < totalLen; offset += 64) {
+    const M = new Uint32Array(16);
+    for (let j = 0; j < 16; j += 1) {
+      M[j] = view.getUint32(offset + j * 4, true);
+    }
+
+    let A = a0;
+    let B = b0;
+    let C = c0;
+    let D = d0;
+
+    for (let i = 0; i < 64; i += 1) {
+      let F;
+      let g;
+      if (i < 16) {
+        F = (B & C) | (~B & D);
+        g = i;
+      } else if (i < 32) {
+        F = (D & B) | (~D & C);
+        g = (5 * i + 1) % 16;
+      } else if (i < 48) {
+        F = B ^ C ^ D;
+        g = (3 * i + 5) % 16;
+      } else {
+        F = C ^ (B | ~D);
+        g = (7 * i) % 16;
+      }
+      const sum = (A + F + K[i] + M[g]) >>> 0;
+      A = D;
+      D = C;
+      C = B;
+      B = (B + md5LeftRotate(sum, shifts[i])) >>> 0;
+    }
+
+    a0 = (a0 + A) >>> 0;
+    b0 = (b0 + B) >>> 0;
+    c0 = (c0 + C) >>> 0;
+    d0 = (d0 + D) >>> 0;
+  }
+
+  const out = new Uint8Array(16);
+  const outView = new DataView(out.buffer);
+  outView.setUint32(0, a0, true);
+  outView.setUint32(4, b0, true);
+  outView.setUint32(8, c0, true);
+  outView.setUint32(12, d0, true);
+  return {
+    result: Array.from(out, (b) => b.toString(16).padStart(2, '0')).join(''),
+    label: 'MD5 计算完成',
+  };
+}
+function generateUuid() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return { result: crypto.randomUUID(), label: '已生成 UUID v4' };
+  }
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  return {
+    result: `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`,
+    label: '已生成 UUID v4',
+  };
+}
+function generateRandomToken() {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  return { result: hex, label: '已生成 32 位随机 Hex Token' };
+}
+
+function clampByte(n) {
+  return Math.max(0, Math.min(255, Math.round(n)));
+}
+
+function rgbToHsl(r, g, b) {
+  const rn = r / 255;
+  const gn = g / 255;
+  const bn = b / 255;
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
+  const l = (max + min) / 2;
+  let h = 0;
+  let s = 0;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === rn) h = ((gn - bn) / d + (gn < bn ? 6 : 0)) / 6;
+    else if (max === gn) h = ((bn - rn) / d + 2) / 6;
+    else h = ((rn - gn) / d + 4) / 6;
+  }
+  return [Math.round(h * 360), Math.round(s * 100), Math.round(l * 100)];
+}
+
+function hslToRgb(h, s, l) {
+  const hn = ((h % 360) + 360) % 360 / 360;
+  const sn = Math.max(0, Math.min(100, s)) / 100;
+  const ln = Math.max(0, Math.min(100, l)) / 100;
+  if (sn === 0) {
+    const v = clampByte(ln * 255);
+    return [v, v, v];
+  }
+  const hue2rgb = (p, q, t) => {
+    let tt = t;
+    if (tt < 0) tt += 1;
+    if (tt > 1) tt -= 1;
+    if (tt < 1 / 6) return p + (q - p) * 6 * tt;
+    if (tt < 1 / 2) return q;
+    if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6;
+    return p;
+  };
+  const q = ln < 0.5 ? ln * (1 + sn) : ln + sn - ln * sn;
+  const p = 2 * ln - q;
+  return [
+    clampByte(hue2rgb(p, q, hn + 1 / 3) * 255),
+    clampByte(hue2rgb(p, q, hn) * 255),
+    clampByte(hue2rgb(p, q, hn - 1 / 3) * 255),
+  ];
+}
+function parseColorString(raw) {
+  const text = (raw || '').trim();
+  if (!text) return null;
+
+  const hexMatch = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(text);
+  if (hexMatch) {
+    const h = hexMatch[1];
+    if (h.length === 3) {
+      return {
+        r: Number.parseInt(h[0] + h[0], 16),
+        g: Number.parseInt(h[1] + h[1], 16),
+        b: Number.parseInt(h[2] + h[2], 16),
+        a: 1,
       };
+    }
+    const r = Number.parseInt(h.slice(0, 2), 16);
+    const g = Number.parseInt(h.slice(2, 4), 16);
+    const b = Number.parseInt(h.slice(4, 6), 16);
+    const a = h.length === 8 ? Number((Number.parseInt(h.slice(6, 8), 16) / 255).toFixed(2)) : 1;
+    return { r, g, b, a };
+  }
 
-      // DOM 引用
-      const editorEl = document.getElementById("editor");
-      const statsEl = document.getElementById("statsText");
-      const hintTagEl = document.getElementById("hintTag");
-      const catTabsEl = document.getElementById("catTabs");
-      const toolGridEl = document.getElementById("toolGrid");
-      const readBtnEl = document.getElementById("readBtn");
-      const clearBtnEl = document.getElementById("clearBtn");
-      const autoCopyBtnEl = document.getElementById("autoCopyToggle");
-      const undoBtnEl = document.getElementById("undoBtn");
-      const copyBtnEl = document.getElementById("copyBtn");
-      const toastEl = document.getElementById("toast");
+  const rgbMatch =
+    /^rgba?\(\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i.exec(
+      text,
+    );
+  if (rgbMatch) {
+    const r = Number(rgbMatch[1]);
+    const g = Number(rgbMatch[2]);
+    const b = Number(rgbMatch[3]);
+    if (r > 255 || g > 255 || b > 255) return null;
+    let a = 1;
+    if (rgbMatch[4]) {
+      a = rgbMatch[4].endsWith('%')
+        ? Number.parseFloat(rgbMatch[4]) / 100
+        : Number.parseFloat(rgbMatch[4]);
+      a = Math.max(0, Math.min(1, Number(a.toFixed(2))));
+    }
+    return { r, g, b, a };
+  }
 
-      // =========================
-      // 宿主通信与主题注入
-      // =========================
-      function callHost(method, params) {
-        return new Promise((resolve, reject) => {
-          const reqId = "tk-" + (++reqSeq);
-          const timer = setTimeout(() => {
-            if (pending.has(reqId)) {
-              pending.delete(reqId);
-              reject(new Error("宿主响应超时"));
-            }
-          }, RPC_TIMEOUT_MS);
+  const hslMatch =
+    /^hsla?\(\s*(-?\d+(?:\.\d+)?)\s*[,\s]\s*(\d+(?:\.\d+)?)%\s*[,\s]\s*(\d+(?:\.\d+)?)%(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i.exec(
+      text,
+    );
+  if (hslMatch) {
+    const [r, g, b] = hslToRgb(Number(hslMatch[1]), Number(hslMatch[2]), Number(hslMatch[3]));
+    let a = 1;
+    if (hslMatch[4]) {
+      a = hslMatch[4].endsWith('%')
+        ? Number.parseFloat(hslMatch[4]) / 100
+        : Number.parseFloat(hslMatch[4]);
+      a = Math.max(0, Math.min(1, Number(a.toFixed(2))));
+    }
+    return { r, g, b, a };
+  }
 
-          pending.set(reqId, {
-            resolve: (val) => {
-              clearTimeout(timer);
-              resolve(val);
-            },
-            reject: (err) => {
-              clearTimeout(timer);
-              reject(err);
-            }
-          });
+  return null;
+}
+function convertColor(text) {
+  const parsed = parseColorString(text);
+  if (!parsed) {
+    throw new Error('支持 #RGB / #RRGGBB、rgb()、hsl() 格式，例如 #2563eb');
+  }
+  const { r, g, b, a } = parsed;
+  const hexBase =
+    '#' +
+    [r, g, b].map((v) => clampByte(v).toString(16).padStart(2, '0')).join('').toUpperCase();
+  const hex =
+    a < 1 ? hexBase + clampByte(a * 255).toString(16).padStart(2, '0').toUpperCase() : hexBase;
+  const rgb = a < 1 ? `rgba(${r}, ${g}, ${b}, ${a})` : `rgb(${r}, ${g}, ${b})`;
+  const [h, s, l] = rgbToHsl(r, g, b);
+  const hsl = a < 1 ? `hsla(${h}, ${s}%, ${l}%, ${a})` : `hsl(${h}, ${s}%, ${l}%)`;
+  return {
+    result: `HEX: ${hex}\nRGB: ${rgb}\nHSL: ${hsl}`,
+    label: `颜色转换完成 (${hex})`,
+  };
+}
 
-          window.parent.postMessage(
-            {
-              type: "td-rpc-request",
-              pluginId: PLUGIN_ID,
-              reqId,
-              method,
-              params: params || {}
-            },
-            "*"
-          );
-        });
-      }
+// ==========================================
+// 7. 工具目录与智能内容嗅探
+// ==========================================
+const TOOL_CATEGORIES = [
+  { id: 'json', label: 'JSON' },
+  { id: 'encode', label: '编码' },
+  { id: 'time', label: '时间' },
+  { id: 'naming', label: '命名' },
+  { id: 'clean', label: '清理' },
+  { id: 'gen', label: '哈希/生成' },
+];
+const TOOL_CATALOG = {
+  json: [
+    { id: 'json-format', title: 'JSON 美化', desc: '按设定缩进格式化', keywords: 'format pretty beautify', run: jsonFormat },
+    { id: 'json-minify', title: 'JSON 压缩', desc: '去除空白转单行', keywords: 'minify compact single', run: jsonMinify },
+    { id: 'json-sort', title: 'Key 排序美化', desc: '递归字典序便于 Diff', keywords: 'sort keys diff', run: jsonSortKeys },
+    { id: 'json-query', title: 'JSON ↔ Query', desc: '对象与查询参数互转', keywords: 'querystring params url', run: jsonQueryToggle },
+    { id: 'json-escape', title: 'JSON 转义', desc: '转义引号与换行符', keywords: 'escape string', run: jsonEscape },
+    { id: 'json-unescape', title: 'JSON 反转义', desc: '还原转义字符串', keywords: 'unescape string', run: jsonUnescape },
+  ],
+  encode: [
+    { id: 'jwt-dec', title: 'JWT 解码', desc: '解析 Header/Payload 与过期态', keywords: 'jwt token bearer', run: jwtDecode },
+    { id: 'url-parse', title: 'URL 结构解析', desc: '拆解域名路径与 Query', keywords: 'url parse query host', run: urlParse },
+    { id: 'b64-enc', title: 'Base64 编码', desc: 'UTF-8 安全编码', keywords: 'base64 encode', run: base64Encode },
+    { id: 'b64-dec', title: 'Base64 解码', desc: '兼容 URL-Safe 格式', keywords: 'base64 decode', run: base64Decode },
+    { id: 'url-enc', title: 'URL 编码', desc: 'encodeURIComponent', keywords: 'url encode percent', run: urlEncode },
+    { id: 'url-dec', title: 'URL 解码', desc: 'decodeURIComponent', keywords: 'url decode percent', run: urlDecode },
+    { id: 'unicode-enc', title: '中文 → Unicode', desc: '转为 \\uXXXX 转义', keywords: 'unicode escape', run: unicodeEncode },
+    { id: 'unicode-dec', title: 'Unicode → 中文', desc: '还原 \\uXXXX 序列', keywords: 'unicode unescape', run: unicodeDecode },
+    { id: 'html-enc', title: 'HTML 实体编码', desc: '转义 < > & 引号', keywords: 'html escape xss', run: htmlEncode },
+    { id: 'html-dec', title: 'HTML 实体解码', desc: '还原 &lt; &#x 实体', keywords: 'html unescape', run: htmlDecode },
+  ],
+  time: [
+    { id: 'time-smart', title: '时间戳 ↔ 日期', desc: '自动识别秒/毫秒/日期', keywords: 'timestamp date smart', run: timeSmartConvert },
+    { id: 'time-now', title: '插入当前时间', desc: '当前日期 + 秒/毫秒戳', keywords: 'now current clock', allowEmpty: true, run: timeNow },
+    { id: 'time-sec', title: '转 10 位秒戳', desc: 'Unix 秒级时间戳', keywords: 'unix seconds 10', run: timeToSec },
+    { id: 'time-ms', title: '转 13 位毫秒戳', desc: 'Unix 毫秒时间戳', keywords: 'unix milliseconds 13', run: timeToMs },
+    { id: 'time-iso', title: '转 ISO-8601', desc: '标准 UTC ISO 字符串', keywords: 'iso8601 utc', span2: true, run: timeToIso },
+  ],
+  naming: [
+    { id: 'name-camel', title: 'camelCase', desc: '小驼峰命名', keywords: 'camel variable js', run: toCamelCase },
+    { id: 'name-pascal', title: 'PascalCase', desc: '大驼峰类名', keywords: 'pascal class type', run: toPascalCase },
+    { id: 'name-snake', title: 'snake_case', desc: '下划线命名', keywords: 'snake python sql', run: toSnakeCase },
+    { id: 'name-kebab', title: 'kebab-case', desc: '短横线命名', keywords: 'kebab css slug', run: toKebabCase },
+    { id: 'name-upper', title: 'UPPER_CASE', desc: '全大写常量', keywords: 'upper constant env', run: toUpperCase },
+    { id: 'name-title', title: 'Title Case', desc: '英文标题首字母大写', keywords: 'title heading', run: toTitleCase },
+  ],
+  clean: [
+    { id: 'clean-space', title: '去空行与多余空格', desc: '修剪首尾并整理空白', keywords: 'trim whitespace blank', run: cleanSpacesAndBlankLines },
+    { id: 'clean-dedupe', title: '行去重', desc: '保留首次出现顺序', keywords: 'dedupe unique lines', run: dedupeLines },
+    { id: 'clean-sort-asc', title: '行自然升序', desc: 'A→Z 与数字顺序排列', keywords: 'sort asc order', run: sortLinesAsc },
+    { id: 'clean-sort-desc', title: '行自然降序', desc: 'Z→A 与数字倒序排列', keywords: 'sort desc reverse', run: sortLinesDesc },
+    { id: 'clean-sql-in', title: '转 SQL IN 列表', desc: "自动加引号生成 ('a', 'b')", keywords: 'sql in list comma quote', run: linesToSqlIn },
+    { id: 'clean-url', title: '提取全部 URL', desc: '去重并逐行输出链接', keywords: 'extract url link http', run: extractUrls },
+    { id: 'clean-contact', title: '提取邮箱与 IP', desc: '提取 Email 与 IPv4 地址', keywords: 'extract email ip ipv4', span2: true, run: extractEmailsAndIps },
+  ],
+  gen: [
+    { id: 'gen-sha256', title: 'SHA-256 哈希', desc: '64 位十六进制摘要', keywords: 'hash sha256 digest', run: hashSha256 },
+    { id: 'gen-md5', title: 'MD5 哈希', desc: '32 位摘要（UTF-8）', keywords: 'hash md5 digest', run: hashMd5 },
+    { id: 'gen-sha1', title: 'SHA-1 哈希', desc: '40 位十六进制摘要', keywords: 'hash sha1 digest', run: hashSha1 },
+    { id: 'gen-color', title: '颜色格式互转', desc: 'HEX / RGB / HSL 互转', keywords: 'color hex rgb hsl', run: convertColor },
+    { id: 'gen-uuid', title: '生成 UUID v4', desc: '密码学随机标准 UUID', keywords: 'uuid guid random', allowEmpty: true, run: generateUuid },
+    { id: 'gen-token', title: '随机 32 位 Token', desc: '128-bit 随机 Hex 密钥', keywords: 'token secret hex random', allowEmpty: true, run: generateRandomToken },
+  ],
+};
+function findToolById(toolId) {
+  for (const cat of Object.keys(TOOL_CATALOG)) {
+    const found = TOOL_CATALOG[cat].find((t) => t.id === toolId);
+    if (found) return { ...found, category: cat };
+  }
+  return null;
+}
+function getAllTools() {
+  const list = [];
+  for (const cat of TOOL_CATEGORIES) {
+    const items = TOOL_CATALOG[cat.id] || [];
+    for (const item of items) {
+      list.push({ ...item, category: cat.id, categoryLabel: cat.label });
+    }
+  }
+  return list;
+}
+async function runToolById(toolId, input, options) {
+  const tool = findToolById(toolId);
+  if (!tool) {
+    throw new Error(`未知工具 ID: ${toolId}`);
+  }
+  const text = typeof input === 'string' ? input : '';
+  if (!tool.allowEmpty && !text.trim()) {
+    throw new Error('请先读取剪贴板或输入文本');
+  }
+  const raw = await tool.run(text, options || {});
+  if (raw && typeof raw === 'object' && typeof raw.result === 'string') {
+    return {
+      tool,
+      result: raw.result,
+      label: raw.label || `${tool.title}完成`,
+    };
+  }
+  return {
+    tool,
+    result: String(raw),
+    label: `${tool.title}完成`,
+  };
+}
 
-      function applyThemeTokens(tokens) {
-        if (!tokens || typeof tokens !== "object") return;
-        const rootStyle = document.documentElement.style;
-        Object.keys(tokens).forEach((key) => {
-          if (key.startsWith("--td-") && tokens[key] != null) {
-            rootStyle.setProperty(key, String(tokens[key]));
-          }
-        });
-      }
+// 智能内容嗅探：识别文本类型并推荐 1~2 个一键动作
+function inspectText(text) {
+  const val = typeof text === 'string' ? text : '';
+  const trimmed = val.trim();
+  const charCount = val.length;
+  const lineCount = val.length === 0 ? 0 : val.split(/\r\n|\r|\n/).length;
+  const byteCount = new TextEncoder().encode(val).length;
 
-      // =========================
-      // UI 辅助函数
-      // =========================
-      function showToast(message, isError) {
-        if (state.toastTimer) {
-          clearTimeout(state.toastTimer);
-        }
-        toastEl.textContent = message;
-        toastEl.classList.toggle("error", Boolean(isError));
-        toastEl.classList.add("show");
-        state.toastTimer = setTimeout(() => {
-          toastEl.classList.remove("show");
-          state.toastTimer = null;
-        }, 1600);
-      }
+  const base = {
+    charCount,
+    lineCount,
+    byteCount,
+    kind: 'empty',
+    label: '就绪',
+    colorPreview: null,
+    suggestions: [],
+  };
 
-      function updateStats() {
-        const val = editorEl.value || "";
-        const charCount = val.length;
-        const lineCount = val.length === 0 ? 0 : val.split(/\r\n|\r|\n/).length;
-        statsEl.textContent = charCount + " 字符 · " + lineCount + " 行";
-        hintTagEl.textContent = detectQuickHint(val);
-      }
+  if (!trimmed) return base;
 
-      function detectQuickHint(text) {
-        const trimmed = (text || "").trim();
-        if (!trimmed) return "就绪";
-        if (/^-?\d{10}$/.test(trimmed)) return "识别: 10位秒时间戳";
-        if (/^-?\d{13}$/.test(trimmed)) return "识别: 13位毫秒时间戳";
-        if (
-          (trimmed.startsWith("{") && trimmed.endsWith("}")) ||
-          (trimmed.startsWith("[") && trimmed.endsWith("]"))
-        ) {
-          try {
-            JSON.parse(trimmed);
-            return "识别: JSON";
-          } catch (_e) {
-            return "文本";
-          }
-        }
-        if (/^\d{4}[-/]\d{1,2}[-/]\d{1,2}/.test(trimmed)) return "识别: 日期时间";
-        return "文本";
-      }
-
-      function updateUndoButton() {
-        undoBtnEl.disabled = state.history.length === 0;
-      }
-
-      function pushHistory(prevText) {
-        if (
-          state.history.length > 0 &&
-          state.history[state.history.length - 1] === prevText
-        ) {
-          return;
-        }
-        state.history.push(prevText);
-        if (state.history.length > MAX_HISTORY) {
-          state.history.shift();
-        }
-        updateUndoButton();
-      }
-
-      function setTextWithHistory(nextText, recordHistory) {
-        const current = editorEl.value;
-        if (recordHistory !== false && current !== nextText) {
-          pushHistory(current);
-        }
-        editorEl.value = nextText;
-        updateStats();
-      }
-
-      // =========================
-      // 剪贴板读写
-      // =========================
-      async function readClipboard(silentIfUnchanged) {
-        try {
-          const list = await callHost("clipboard.read", {
-            sync: true,
-            kindFilter: "text",
-            keyword: ""
-          });
-          const first = Array.isArray(list) && list.length > 0 ? list[0] : null;
-          const content = first && typeof first.content === "string" ? first.content : "";
-
-          if (!content) {
-            if (!silentIfUnchanged) {
-              showToast("剪贴板暂无文本内容", true);
-            }
-            return;
-          }
-
-          if (silentIfUnchanged && content === state.lastClipboardText) {
-            return;
-          }
-
-          state.lastClipboardText = content;
-          setTextWithHistory(content, editorEl.value.length > 0);
-          if (!silentIfUnchanged) {
-            showToast("已读取最新剪贴板");
-          }
-        } catch (err) {
-          if (!silentIfUnchanged) {
-            showToast("读取剪贴板失败: " + (err && err.message ? err.message : "未知错误"), true);
-          }
-        }
-      }
-
-      async function writeClipboard(text, successMsg) {
-        if (typeof text !== "string" || text.length === 0) {
-          showToast("当前内容为空，无法复制", true);
-          return false;
-        }
-        try {
-          await callHost("clipboard.write", { text });
-          state.lastClipboardText = text;
-          showToast(successMsg || "已写回剪贴板");
-          return true;
-        } catch (err) {
-          showToast("写入剪贴板失败: " + (err && err.message ? err.message : "未知错误"), true);
-          return false;
-        }
-      }
-
-      // =========================
-      // 核心转换算法
-      // =========================
-
-      // 1. JSON 工具
-      function jsonFormat(text) {
-        const parsed = JSON.parse(text);
-        return JSON.stringify(parsed, null, 2);
-      }
-
-      function jsonMinify(text) {
-        const parsed = JSON.parse(text);
-        return JSON.stringify(parsed);
-      }
-
-      function jsonEscape(text) {
-        return JSON.stringify(text).slice(1, -1);
-      }
-
-      function jsonUnescape(text) {
-        const trimmed = text.trim();
-        // 情况 1：完整带双引号的 JSON 字符串字面量
-        if (trimmed.startsWith('"') && trimmed.endsWith('"')) {
-          const parsed = JSON.parse(trimmed);
-          if (typeof parsed === "string") return parsed;
-        }
-        // 情况 2：无外层引号的转义片段（如 {\"a\":1}）
-        return JSON.parse('"' + text.replace(/(?<!\\)"/g, '\\"') + '"');
-      }
-
-      // 2. 编解码工具（完整支持 UTF-8 中文）
-      function base64Encode(text) {
-        const bytes = new TextEncoder().encode(text);
-        let binary = "";
-        for (let i = 0; i < bytes.length; i++) {
-          binary += String.fromCharCode(bytes[i]);
-        }
-        return btoa(binary);
-      }
-
-      function base64Decode(text) {
-        let normalized = text.trim().replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
-        const mod = normalized.length % 4;
-        if (mod === 2) normalized += "==";
-        else if (mod === 3) normalized += "=";
-        else if (mod === 1) throw new Error("无效的 Base64 长度");
-
-        const binary = atob(normalized);
-        const bytes = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) {
-          bytes[i] = binary.charCodeAt(i);
-        }
-        return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
-      }
-
-      function urlEncode(text) {
-        return encodeURIComponent(text);
-      }
-
-      function urlDecode(text) {
-        return decodeURIComponent(text.trim());
-      }
-
-      // 3. 时间工具（严格按 UTC+8 北京时间处理）
-      function pad2(num) {
-        return String(num).padStart(2, "0");
-      }
-
-      function pad3(num) {
-        return String(num).padStart(3, "0");
-      }
-
-      function formatBeijingTime(ms, includeMs) {
-        const bjDate = new Date(ms + BJ_OFFSET_MS);
-        if (Number.isNaN(bjDate.getTime())) {
-          throw new Error("无效的时间戳");
-        }
-        const y = bjDate.getUTCFullYear();
-        const m = pad2(bjDate.getUTCMonth() + 1);
-        const d = pad2(bjDate.getUTCDate());
-        const hh = pad2(bjDate.getUTCHours());
-        const mm = pad2(bjDate.getUTCMinutes());
-        const ss = pad2(bjDate.getUTCSeconds());
-        const base = y + "-" + m + "-" + d + " " + hh + ":" + mm + ":" + ss;
-        return includeMs ? base + "." + pad3(bjDate.getUTCMilliseconds()) : base;
-      }
-
-      function parseToEpochMs(rawText) {
-        const s = rawText.trim();
-        if (!s) throw new Error("请输入时间戳或日期字符串");
-
-        // 10 位秒级时间戳
-        if (/^-?\d{10}$/.test(s)) {
-          return { ms: Number(s) * 1000, kind: "sec" };
-        }
-        // 13 位毫秒级时间戳
-        if (/^-?\d{13}$/.test(s)) {
-          return { ms: Number(s), kind: "ms" };
-        }
-        // 如果输入带明确时区标识（Z / +08:00 / -0500），交给 Date.parse
-        if (/(?:Z|[+-]\d{2}:?\d{2})$/i.test(s)) {
-          const parsed = Date.parse(s);
-          if (!Number.isNaN(parsed)) {
-            return { ms: parsed, kind: "date", hasMs: /\.\d{1,3}/.test(s) };
-          }
-        }
-        // 无时区的常见日期字符串，默认按北京时间 UTC+8 解析
-        const match = s.match(
-          /^(\d{4})[-/年](\d{1,2})[-/月](\d{1,2})[日]?(?:[ T](\d{1,2})(?::(\d{1,2})(?::(\d{1,2})(?:\.(\d{1,3}))?)?)?)?$/
-        );
-        if (match) {
-          const year = Number(match[1]);
-          const month = Number(match[2]) - 1;
-          const day = Number(match[3]);
-          const hour = Number(match[4] || 0);
-          const min = Number(match[5] || 0);
-          const sec = Number(match[6] || 0);
-          const msPart = Number((match[7] || "0").padEnd(3, "0"));
-          const utcMs = Date.UTC(year, month, day, hour, min, sec, msPart) - BJ_OFFSET_MS;
-          return { ms: utcMs, kind: "date", hasMs: Boolean(match[7]) };
-        }
-
-        // 兜底尝试原生解析
-        const fallback = Date.parse(s);
-        if (!Number.isNaN(fallback)) {
-          return { ms: fallback, kind: "date", hasMs: /\.\d{1,3}/.test(s) };
-        }
-        throw new Error("无法识别的时间格式");
-      }
-
-      function timeSmartConvert(text) {
-        const info = parseToEpochMs(text);
-        if (info.kind === "sec") {
-          return { result: formatBeijingTime(info.ms, false), label: "已转为北京时间" };
-        }
-        if (info.kind === "ms") {
-          return { result: formatBeijingTime(info.ms, true), label: "已转为北京时间(含毫秒)" };
-        }
-        const out = info.hasMs ? String(info.ms) : String(Math.floor(info.ms / 1000));
+  // 1. JWT Token
+  const jwtCandidate = trimmed.replace(/^Bearer\s+/i, '');
+  if (/^[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*$/.test(jwtCandidate)) {
+    try {
+      const hdr = JSON.parse(base64Decode(jwtCandidate.split('.')[0]));
+      if (hdr && typeof hdr === 'object' && (hdr.alg || hdr.typ)) {
         return {
-          result: out,
-          label: info.hasMs ? "已转为 13 位毫秒时间戳" : "已转为 10 位秒时间戳"
+          ...base,
+          kind: 'jwt',
+          label: `JWT (${hdr.alg || 'Token'})`,
+          suggestions: [{ toolId: 'jwt-dec', label: '解码 JWT' }],
         };
       }
+    } catch {
+      // 非 JWT，继续向下检测
+    }
+  }
 
-      function timeToSec(text) {
-        const info = parseToEpochMs(text);
-        return String(Math.floor(info.ms / 1000));
-      }
+  // 2. 颜色值
+  const color = parseColorString(trimmed);
+  if (color) {
+    return {
+      ...base,
+      kind: 'color',
+      label: '颜色值',
+      colorPreview: `rgba(${color.r}, ${color.g}, ${color.b}, ${color.a})`,
+      suggestions: [{ toolId: 'gen-color', label: 'HEX/RGB/HSL' }],
+    };
+  }
 
-      function timeToMs(text) {
-        const info = parseToEpochMs(text);
-        return String(info.ms);
-      }
+  // 3. 时间戳
+  if (/^-?\d{10}$/.test(trimmed)) {
+    return {
+      ...base,
+      kind: 'timestamp_sec',
+      label: '10位秒时间戳',
+      suggestions: [
+        { toolId: 'time-smart', label: '转日期' },
+        { toolId: 'time-iso', label: '转 ISO' },
+      ],
+    };
+  }
+  if (/^-?\d{13}$/.test(trimmed)) {
+    return {
+      ...base,
+      kind: 'timestamp_ms',
+      label: '13位毫秒时间戳',
+      suggestions: [
+        { toolId: 'time-smart', label: '转日期' },
+        { toolId: 'time-sec', label: '转10位秒' },
+      ],
+    };
+  }
 
-      function timeNowBeijing() {
-        const now = Date.now();
-        return formatBeijingTime(now, false) + "\n" + Math.floor(now / 1000);
-      }
-
-      // 4. 命名风格转换（支持多行逐行转换）
-      function splitWords(line) {
-        const normalized = line
-          .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-          .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
-          .replace(/[_\-\.\s/\\]+/g, " ")
-          .trim();
-        if (!normalized) return [];
-        return normalized.split(" ").filter(Boolean);
-      }
-
-      function convertLinesNaming(text, formatter) {
-        return text
-          .split(/\r\n|\r|\n/)
-          .map((line) => {
-            if (!line.trim()) return "";
-            const words = splitWords(line);
-            if (words.length === 0) return line;
-            return formatter(words);
-          })
-          .join("\n");
-      }
-
-      function toCamelCase(text) {
-        return convertLinesNaming(text, (words) =>
-          words
-            .map((w, idx) => {
-              const lower = w.toLowerCase();
-              return idx === 0 ? lower : lower.charAt(0).toUpperCase() + lower.slice(1);
-            })
-            .join("")
-        );
-      }
-
-      function toSnakeCase(text) {
-        return convertLinesNaming(text, (words) =>
-          words.map((w) => w.toLowerCase()).join("_")
-        );
-      }
-
-      function toKebabCase(text) {
-        return convertLinesNaming(text, (words) =>
-          words.map((w) => w.toLowerCase()).join("-")
-        );
-      }
-
-      function toUpperCase(text) {
-        return convertLinesNaming(text, (words) =>
-          words.map((w) => w.toUpperCase()).join("_")
-        );
-      }
-
-      // 5. 文本清理工具
-      function cleanSpacesAndBlankLines(text) {
-        const lines = text
-          .split(/\r\n|\r|\n/)
-          .map((line) => line.trim().replace(/[ \t\u00A0]+/g, " "));
-
-        // 去除首尾空行，并将中间连续空行压缩为单个空行
-        const cleaned = [];
-        let prevEmpty = true;
-        for (let i = 0; i < lines.length; i++) {
-          const isEmpty = lines[i] === "";
-          if (isEmpty) {
-            if (!prevEmpty) {
-              cleaned.push("");
-              prevEmpty = true;
-            }
-          } else {
-            cleaned.push(lines[i]);
-            prevEmpty = false;
-          }
-        }
-        while (cleaned.length > 0 && cleaned[cleaned.length - 1] === "") {
-          cleaned.pop();
-        }
-        return cleaned.join("\n");
-      }
-
-      function dedupeLines(text) {
-        const lines = text.split(/\r\n|\r|\n/);
-        const seen = new Set();
-        const result = [];
-        for (let i = 0; i < lines.length; i++) {
-          if (!seen.has(lines[i])) {
-            seen.add(lines[i]);
-            result.push(lines[i]);
-          }
-        }
-        const removed = lines.length - result.length;
-        return {
-          result: result.join("\n"),
-          label: removed > 0 ? "行去重完成，移除 " + removed + " 行" : "无重复行"
-        };
-      }
-
-      function extractUrls(text) {
-        const regex = /(?:https?|ftp):\/\/[^\s<>"'`\u3000\uFF0C\u3002\uFF1B\uFF09\u3011]+/gi;
-        const matches = text.match(regex) || [];
-        const cleaned = [];
-        const seen = new Set();
-        for (let i = 0; i < matches.length; i++) {
-          // 清理末尾常见的英文标点符号
-          const url = matches[i].replace(/[.,;:!?)\]]+$/, "");
-          if (url && !seen.has(url)) {
-            seen.add(url);
-            cleaned.push(url);
-          }
-        }
-        if (cleaned.length === 0) {
-          throw new Error("未提取到任何 URL");
-        }
-        return {
-          result: cleaned.join("\n"),
-          label: "已提取 " + cleaned.length + " 条 URL"
-        };
-      }
-
-      // =========================
-      // 工具分类定义
-      // =========================
-      const TOOL_CATALOG = {
-        json: [
-          { id: "json-format", title: "JSON 格式化", desc: "2 空格缩进美化", run: jsonFormat },
-          { id: "json-minify", title: "JSON 压缩", desc: "去除空白转单行", run: jsonMinify },
-          { id: "json-escape", title: "JSON 转义", desc: "转义引号与换行", run: jsonEscape },
-          { id: "json-unescape", title: "JSON 反转义", desc: "还原转义字符串", run: jsonUnescape }
-        ],
-        encode: [
-          { id: "b64-enc", title: "Base64 编码", desc: "UTF-8 安全编码", run: base64Encode },
-          { id: "b64-dec", title: "Base64 解码", desc: "兼容 URL-Safe", run: base64Decode },
-          { id: "url-enc", title: "URL 编码", desc: "encodeURIComponent", run: urlEncode },
-          { id: "url-dec", title: "URL 解码", desc: "decodeURIComponent", run: urlDecode }
-        ],
-        time: [
-          { id: "time-smart", title: "时间戳 ↔ 北京时间", desc: "自动识别秒/毫秒/日期", run: timeSmartConvert },
-          { id: "time-sec", title: "转 10 位秒", desc: "UTC+8 秒级时间戳", run: timeToSec },
-          { id: "time-ms", title: "转 13 位毫秒", desc: "UTC+8 毫秒时间戳", run: timeToMs },
-          { id: "time-now", title: "当前北京时间", desc: "插入此时刻与秒戳", allowEmpty: true, run: timeNowBeijing }
-        ],
-        naming: [
-          { id: "name-camel", title: "camelCase", desc: "小驼峰命名", run: toCamelCase },
-          { id: "name-snake", title: "snake_case", desc: "下划线命名", run: toSnakeCase },
-          { id: "name-kebab", title: "kebab-case", desc: "短横线命名", run: toKebabCase },
-          { id: "name-upper", title: "UPPER_CASE", desc: "全大写常量", run: toUpperCase }
-        ],
-        clean: [
-          { id: "clean-space", title: "去空行与多余空格", desc: "修剪首尾并整理空白", run: cleanSpacesAndBlankLines },
-          { id: "clean-dedupe", title: "行去重", desc: "保留首次出现顺序", run: dedupeLines },
-          { id: "clean-url", title: "提取全部 URL", desc: "自动去重并逐行输出", span2: true, run: extractUrls }
-        ]
+  // 4. JSON（区分单行压缩与多行美化）
+  if (
+    (trimmed.startsWith('{') && trimmed.endsWith('}')) ||
+    (trimmed.startsWith('[') && trimmed.endsWith(']'))
+  ) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      const isObj = parsed !== null && !Array.isArray(parsed) && typeof parsed === 'object';
+      const isMultiline = trimmed.includes('\n');
+      return {
+        ...base,
+        kind: 'json',
+        label: isObj ? 'JSON 对象' : 'JSON 数组',
+        suggestions: isMultiline
+          ? [
+              { toolId: 'json-minify', label: '压缩 JSON' },
+              { toolId: 'json-sort', label: '键排序' },
+            ]
+          : [
+              { toolId: 'json-format', label: '美化 JSON' },
+              { toolId: 'json-sort', label: '键排序' },
+            ],
       };
+    } catch {
+      return {
+        ...base,
+        kind: 'json_invalid',
+        label: '疑似非法 JSON',
+        suggestions: [{ toolId: 'json-format', label: '诊断错位' }],
+      };
+    }
+  }
 
-      async function executeTool(tool) {
-        const input = editorEl.value;
-        if (!tool.allowEmpty && !input.trim()) {
-          showToast("请先读取剪贴板或输入文本", true);
-          return;
-        }
-        try {
-          const out = tool.run(input);
-          const resultText = typeof out === "string" ? out : out.result;
-          const customLabel = typeof out === "object" && out && out.label ? out.label : tool.title + "完成";
+  // 5. URL（区分是否含查询参数或编码字符）
+  if (/^https?:\/\/\S+$/i.test(trimmed)) {
+    const suggestions = [{ toolId: 'url-parse', label: '解析 URL' }];
+    if (/%[0-9a-fA-F]{2}/.test(trimmed)) {
+      suggestions.unshift({ toolId: 'url-dec', label: 'URL 解码' });
+    } else if (trimmed.includes('?')) {
+      suggestions.push({ toolId: 'json-query', label: '提取 Query' });
+    }
+    return {
+      ...base,
+      kind: 'url',
+      label: 'URL 链接',
+      suggestions: suggestions.slice(0, 2),
+    };
+  }
 
-          setTextWithHistory(resultText, true);
+  // 6. 转义 JSON 字符串或 Unicode 转义
+  if (/\\u[0-9a-fA-F]{4}/.test(trimmed)) {
+    return {
+      ...base,
+      kind: 'unicode',
+      label: 'Unicode 转义',
+      suggestions: [{ toolId: 'unicode-dec', label: '还原中文' }],
+    };
+  }
+  if (/\\"/.test(trimmed) && (trimmed.includes('{') || trimmed.startsWith('"'))) {
+    return {
+      ...base,
+      kind: 'escaped_json',
+      label: '转义字符串',
+      suggestions: [{ toolId: 'json-unescape', label: '反转义' }],
+    };
+  }
 
-          if (state.autoCopy) {
-            await writeClipboard(resultText, customLabel + " · 已复制");
-          } else {
-            showToast(customLabel);
-          }
-        } catch (err) {
-          showToast(tool.title + "失败: " + (err && err.message ? err.message : "格式无效"), true);
-        }
+  // 7. 含 URL 百分号编码文本
+  if (/%[0-9a-fA-F]{2}/.test(trimmed) && !/\s/.test(trimmed)) {
+    return {
+      ...base,
+      kind: 'urlencoded',
+      label: 'URL 编码串',
+      suggestions: [{ toolId: 'url-dec', label: 'URL 解码' }],
+    };
+  }
+
+  // 8. Query 参数串（如 a=1&b=2）
+  if (/^[^=\s&]+=[^&\s]*(?:&[^=\s&]+=[^&\s]*)+$/.test(trimmed)) {
+    return {
+      ...base,
+      kind: 'query',
+      label: 'Query 参数',
+      suggestions: [{ toolId: 'json-query', label: '转 JSON' }],
+    };
+  }
+
+  // 9. 日期时间
+  if (/^\d{4}[-/年]\d{1,2}[-/月]\d{1,2}/.test(trimmed)) {
+    return {
+      ...base,
+      kind: 'datetime',
+      label: '日期时间',
+      suggestions: [
+        { toolId: 'time-sec', label: '转秒戳' },
+        { toolId: 'time-ms', label: '转毫秒戳' },
+      ],
+    };
+  }
+
+  // 10. UUID
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(trimmed)) {
+    return {
+      ...base,
+      kind: 'uuid',
+      label: 'UUID',
+      suggestions: [{ toolId: 'gen-uuid', label: '新 UUID' }],
+    };
+  }
+
+  // 11. 十六进制摘要（MD5 / SHA-1 / SHA-256）
+  const HEX_DIGEST_LABELS = { 32: 'MD5 摘要 / Hex Token', 40: 'SHA-1 摘要', 64: 'SHA-256 摘要' };
+  if (/^[0-9a-f]+$/i.test(trimmed) && HEX_DIGEST_LABELS[trimmed.length]) {
+    return {
+      ...base,
+      kind: 'hex_digest',
+      label: HEX_DIGEST_LABELS[trimmed.length],
+      suggestions: [{ toolId: 'name-upper', label: '转大写' }],
+    };
+  }
+
+  // 12. 疑似 Base64（长度 >= 12，4 的倍数或带 = 填充，且解码后是可读 UTF-8 文本）
+  if (
+    trimmed.length >= 12 &&
+    trimmed.length <= 8192 &&
+    /^[A-Za-z0-9+/=_-]+$/.test(trimmed) &&
+    (trimmed.endsWith('=') || trimmed.length % 4 === 0) &&
+    /[+/=_-]/.test(trimmed)
+  ) {
+    try {
+      const decoded = base64Decode(trimmed);
+      if (decoded && !/[\x00-\x08\x0E-\x1F]/.test(decoded)) {
+        return {
+          ...base,
+          kind: 'base64',
+          label: '疑似 Base64',
+          suggestions: [{ toolId: 'b64-dec', label: 'Base64 解码' }],
+        };
       }
+    } catch {
+      // 忽略
+    }
+  }
 
-      function renderTools() {
-        const tools = TOOL_CATALOG[state.activeCat] || [];
-        toolGridEl.innerHTML = "";
-        tools.forEach((tool) => {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "tool-btn" + (tool.span2 ? " span-2" : "");
+  // 13. 多行文本检测
+  if (lineCount >= 3) {
+    return {
+      ...base,
+      kind: 'multiline',
+      label: `多行文本 (${lineCount}行)`,
+      suggestions: [
+        { toolId: 'clean-dedupe', label: '行去重' },
+        { toolId: 'clean-sql-in', label: 'SQL IN' },
+      ],
+    };
+  }
 
-          const titleEl = document.createElement("span");
-          titleEl.className = "tool-title";
-          titleEl.textContent = tool.title;
+  return {
+    ...base,
+    kind: 'text',
+    label: '文本',
+    suggestions: [],
+  };
+}
 
-          const descEl = document.createElement("span");
-          descEl.className = "tool-desc";
-          descEl.textContent = tool.desc;
 
-          btn.appendChild(titleEl);
-          btn.appendChild(descEl);
-          btn.addEventListener("click", () => executeTool(tool));
-          toolGridEl.appendChild(btn);
-        });
+// 剪贴板工具箱 · 开发者瑞士军刀主交互逻辑
+const MAX_HISTORY = 40;
+const EDIT_SNAPSHOT_DEBOUNCE_MS = 450;
+
+const state = {
+  activeCat: 'json',
+  searchOpen: false,
+  searchQuery: '',
+  autoCopy: true,
+  autoCopyUserOverridden: false,
+  autoReadOnFocus: true,
+  liveClipboardSync: true,
+  jsonIndent: '2',
+  timezoneMode: 'beijing',
+  mode: 'desktop',
+  undoStack: [],
+  redoStack: [],
+  lastCommittedText: '',
+  lastClipboardText: null,
+  pendingClipboardText: null,
+  lastInspection: null,
+  initialized: false,
+  runningTool: false,
+  lastFocusReadAt: 0,
+  toastTimer: null,
+  editSnapshotTimer: null,
+};
+
+const els = {
+  editor: document.getElementById('editor'),
+  statsText: document.getElementById('statsText'),
+  hintTag: document.getElementById('hintTag'),
+  colorSwatch: document.getElementById('colorSwatch'),
+  smartActions: document.getElementById('smartActions'),
+  catTabs: document.getElementById('catTabs'),
+  toolGrid: document.getElementById('toolGrid'),
+  readBtn: document.getElementById('readBtn'),
+  historyBtn: document.getElementById('historyBtn'),
+  clearBtn: document.getElementById('clearBtn'),
+  searchToggleBtn: document.getElementById('searchToggleBtn'),
+  searchWrap: document.getElementById('searchWrap'),
+  toolSearchInput: document.getElementById('toolSearchInput'),
+  searchClearBtn: document.getElementById('searchClearBtn'),
+  autoCopyBtn: document.getElementById('autoCopyToggle'),
+  clipNotice: document.getElementById('clipNotice'),
+  clipNoticeText: document.getElementById('clipNoticeText'),
+  clipNoticeLoadBtn: document.getElementById('clipNoticeLoadBtn'),
+  clipNoticeDismissBtn: document.getElementById('clipNoticeDismissBtn'),
+  undoBtn: document.getElementById('undoBtn'),
+  redoBtn: document.getElementById('redoBtn'),
+  pinHistoryBtn: document.getElementById('pinHistoryBtn'),
+  copyBtn: document.getElementById('copyBtn'),
+  toast: document.getElementById('toast'),
+};
+
+function getTransformOptions() {
+  return {
+    jsonIndent: state.jsonIndent,
+    timezoneMode: state.timezoneMode,
+  };
+}
+
+const TOAST_ICONS = {
+  success: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>',
+  error: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>',
+  info: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>',
+};
+
+function hideToast() {
+  if (state.toastTimer) clearTimeout(state.toastTimer);
+  state.toastTimer = null;
+  els.toast.classList.remove('show');
+}
+
+// 结构化提示：标题 + 可选详情（最多 3 行），类型 success / error / info；兼容旧的 (message, isError) 调用
+function showToast(message, kind = 'success', detail = '') {
+  const type = kind === true ? 'error' : typeof kind === 'string' && TOAST_ICONS[kind] ? kind : 'success';
+  if (state.toastTimer) clearTimeout(state.toastTimer);
+
+  els.toast.className = `toast toast-${type}`;
+  els.toast.replaceChildren();
+
+  const icon = document.createElement('span');
+  icon.className = 'toast-icon';
+  icon.innerHTML = TOAST_ICONS[type];
+
+  const body = document.createElement('div');
+  body.className = 'toast-body';
+  const title = document.createElement('div');
+  title.className = 'toast-title';
+  title.textContent = message;
+  body.appendChild(title);
+  if (detail) {
+    const detailEl = document.createElement('div');
+    detailEl.className = 'toast-detail';
+    detailEl.textContent = detail;
+    body.appendChild(detailEl);
+  }
+
+  els.toast.append(icon, body);
+  // 下一帧再加 show，保证连续提示时过渡动画能重新播放
+  requestAnimationFrame(() => els.toast.classList.add('show'));
+
+  const duration = type === 'error' ? 3600 : detail ? 2400 : 1600;
+  state.toastTimer = setTimeout(hideToast, duration);
+}
+
+// 短暂闪烁反馈：成功光晕 / 失败抖动标红
+function flashElement(el, ok) {
+  if (!el || !el.isConnected) return;
+  el.classList.remove('flash-ok', 'flash-err');
+  // 强制重排以重启同名动画
+  void el.offsetWidth;
+  const cls = ok ? 'flash-ok' : 'flash-err';
+  el.classList.add(cls);
+  setTimeout(() => el.classList.remove(cls), ok ? 600 : 900);
+}
+
+function persistPrefs(patch) {
+  void callHost('storage.set', { data: patch }).catch(() => {});
+}
+
+function syncAutoCopyButton() {
+  els.autoCopyBtn.classList.toggle('active', state.autoCopy);
+  els.autoCopyBtn.setAttribute('aria-pressed', String(state.autoCopy));
+}
+
+function updateUndoRedoButtons() {
+  els.undoBtn.disabled = state.undoStack.length === 0;
+  els.redoBtn.disabled = state.redoStack.length === 0;
+}
+
+function pushUndoSnapshot(prevText) {
+  if (state.undoStack.length > 0 && state.undoStack[state.undoStack.length - 1] === prevText) {
+    return;
+  }
+  state.undoStack.push(prevText);
+  if (state.undoStack.length > MAX_HISTORY) {
+    state.undoStack.shift();
+  }
+  state.redoStack = [];
+  updateUndoRedoButtons();
+}
+
+function flushPendingEditSnapshot() {
+  if (state.editSnapshotTimer) {
+    clearTimeout(state.editSnapshotTimer);
+    state.editSnapshotTimer = null;
+  }
+  const current = els.editor.value;
+  if (current !== state.lastCommittedText) {
+    pushUndoSnapshot(state.lastCommittedText);
+    state.lastCommittedText = current;
+  }
+}
+
+function setTextWithHistory(nextText, recordHistory = true) {
+  if (state.editSnapshotTimer) {
+    clearTimeout(state.editSnapshotTimer);
+    state.editSnapshotTimer = null;
+  }
+  const current = els.editor.value;
+  if (recordHistory && current !== nextText) {
+    if (current !== state.lastCommittedText) {
+      pushUndoSnapshot(state.lastCommittedText);
+    }
+    pushUndoSnapshot(current);
+  }
+  els.editor.value = nextText;
+  state.lastCommittedText = nextText;
+  updateInspector();
+}
+
+function performUndo() {
+  flushPendingEditSnapshot();
+  if (state.undoStack.length === 0) return;
+  const current = els.editor.value;
+  const prev = state.undoStack.pop();
+  state.redoStack.push(current);
+  els.editor.value = prev;
+  state.lastCommittedText = prev;
+  updateInspector();
+  updateUndoRedoButtons();
+  showToast('已撤销上一步');
+}
+
+function performRedo() {
+  if (state.redoStack.length === 0) return;
+  const current = els.editor.value;
+  const next = state.redoStack.pop();
+  state.undoStack.push(current);
+  els.editor.value = next;
+  state.lastCommittedText = next;
+  updateInspector();
+  updateUndoRedoButtons();
+  showToast('已重做');
+}
+
+function hideClipNotice() {
+  state.pendingClipboardText = null;
+  els.clipNotice.classList.add('hidden');
+}
+
+function showClipNotice(newText) {
+  state.pendingClipboardText = newText;
+  const snippet = newText.replace(/\s+/g, ' ').trim().slice(0, 24);
+  els.clipNoticeText.textContent = snippet ? `新剪贴板：${snippet}${newText.length > 24 ? '…' : ''}` : '检测到新的剪贴板内容';
+  els.clipNotice.classList.remove('hidden');
+}
+
+function updateInspector() {
+  const val = els.editor.value || '';
+  const info = inspectText(val);
+  state.lastInspection = info;
+
+  els.statsText.textContent = `${info.charCount} 字 · ${info.lineCount} 行`;
+  els.statsText.title = `${info.charCount} 字符 · ${info.lineCount} 行 · ${info.byteCount} 字节 (UTF-8)`;
+  els.hintTag.textContent = info.label;
+
+  if (info.colorPreview) {
+    els.colorSwatch.style.backgroundColor = info.colorPreview;
+    els.colorSwatch.classList.remove('hidden');
+  } else {
+    els.colorSwatch.classList.add('hidden');
+  }
+
+  els.smartActions.innerHTML = '';
+  for (const item of info.suggestions) {
+    const pill = document.createElement('button');
+    pill.type = 'button';
+    pill.className = 'smart-pill';
+    pill.textContent = item.label;
+    pill.title = `一键执行：${item.label}`;
+    pill.addEventListener('click', () => {
+      void executeToolById(item.toolId, pill);
+    });
+    els.smartActions.appendChild(pill);
+  }
+}
+
+// =========================
+// 剪贴板读写与最近历史
+// =========================
+async function fetchRecentTextClips(syncFirst = false) {
+  const list = await callHost('clipboard.read', {
+    sync: syncFirst,
+    kindFilter: 'all',
+    keyword: '',
+  });
+  if (!Array.isArray(list)) return [];
+  return list.filter(
+    (entry) =>
+      entry &&
+      entry.kind !== 'image' &&
+      typeof entry.content === 'string' &&
+      entry.content.length > 0,
+  );
+}
+
+async function readClipboard({ silentIfUnchanged = false, protectUnsaved = false, syncFirst = true } = {}) {
+  try {
+    const textEntries = await fetchRecentTextClips(syncFirst);
+    const first = textEntries.length > 0 ? textEntries[0] : null;
+    const content = first ? first.content : '';
+
+    if (!content) {
+      if (!silentIfUnchanged) {
+        showToast('剪贴板暂无文本', 'info', '最近的剪贴板记录中没有可用文本');
       }
+      return;
+    }
 
-      // =========================
-      // 事件绑定
-      // =========================
-      catTabsEl.addEventListener("click", (ev) => {
-        const tab = ev.target.closest("[data-cat]");
-        if (!tab) return;
-        const cat = tab.getAttribute("data-cat");
-        if (!cat || cat === state.activeCat) return;
-        state.activeCat = cat;
-        catTabsEl.querySelectorAll(".cat-tab").forEach((el) => {
-          el.classList.toggle("active", el === tab);
-        });
-        renderTools();
-      });
+    if (silentIfUnchanged && content === state.lastClipboardText) {
+      return;
+    }
 
-      editorEl.addEventListener("input", () => {
-        updateStats();
-      });
+    const current = els.editor.value;
+    const editorHasManualDraft =
+      protectUnsaved &&
+      current.length > 0 &&
+      current !== state.lastClipboardText;
 
-      readBtnEl.addEventListener("click", () => {
-        readClipboard(false);
-      });
-
-      clearBtnEl.addEventListener("click", () => {
-        if (!editorEl.value) return;
-        setTextWithHistory("", true);
-        showToast("已清空");
-      });
-
-      autoCopyBtnEl.addEventListener("click", () => {
-        state.autoCopy = !state.autoCopy;
-        autoCopyBtnEl.classList.toggle("active", state.autoCopy);
-        showToast(state.autoCopy ? "已开启：转换后自动复制" : "已关闭自动复制");
-      });
-
-      undoBtnEl.addEventListener("click", () => {
-        if (state.history.length === 0) return;
-        const prev = state.history.pop();
-        editorEl.value = prev;
-        updateStats();
-        updateUndoButton();
-        showToast("已撤销上一步");
-      });
-
-      copyBtnEl.addEventListener("click", () => {
-        writeClipboard(editorEl.value, "已复制到剪贴板");
-      });
-
-      // 监听宿主消息
-      window.addEventListener("message", (event) => {
-        const msg = event.data;
-        if (!msg || typeof msg !== "object") return;
-
-        if (msg.type === "td-plugin-context") {
-          applyThemeTokens(msg.themeTokens);
-          if (msg.config && typeof msg.config.autoReadOnFocus === "boolean") {
-            state.autoReadOnFocus = msg.config.autoReadOnFocus;
-          }
-          if (!state.initialized) {
-            state.initialized = true;
-            if (state.autoReadOnFocus) {
-              readClipboard(true);
-            }
-          }
-          return;
-        }
-
-        if (msg.type === "td-rpc-response" && msg.reqId && pending.has(msg.reqId)) {
-          const handler = pending.get(msg.reqId);
-          pending.delete(msg.reqId);
-          if (msg.error) {
-            handler.reject(new Error(typeof msg.error === "string" ? msg.error : "RPC 调用失败"));
-          } else {
-            handler.resolve(msg.result);
-          }
-        }
-      });
-
-      // 聚焦/可见时按配置自动读取最新剪贴板
-      function maybeAutoRead() {
-        if (!state.autoReadOnFocus) return;
-        const now = Date.now();
-        if (now - state.lastFocusReadAt < 500) return;
-        state.lastFocusReadAt = now;
-        readClipboard(true);
+    if (editorHasManualDraft) {
+      if (content !== state.pendingClipboardText) {
+        showClipNotice(content);
       }
+      return;
+    }
 
-      window.addEventListener("focus", maybeAutoRead);
-      document.addEventListener("visibilitychange", () => {
-        if (!document.hidden) {
-          maybeAutoRead();
-        }
+    state.lastClipboardText = content;
+    hideClipNotice();
+    setTextWithHistory(content, current.length > 0);
+    if (!silentIfUnchanged) {
+      showToast('已读取最新剪贴板');
+    }
+  } catch (err) {
+    if (!silentIfUnchanged) {
+      showToast('读取剪贴板失败', 'error', err?.message || '未知错误');
+    }
+  }
+}
+
+async function writeClipboard(text, successMsg) {
+  if (typeof text !== 'string' || text.length === 0) {
+    showToast('当前内容为空', 'info', '没有可以复制的文本');
+    return false;
+  }
+  try {
+    await callHost('clipboard.write', { text });
+    state.lastClipboardText = text;
+    hideClipNotice();
+    showToast(successMsg || '已写回剪贴板');
+    return true;
+  } catch (err) {
+    showToast('写入剪贴板失败', 'error', err?.message || '未知错误');
+    return false;
+  }
+}
+
+async function pinCurrentToHistory() {
+  const text = els.editor.value;
+  if (!text || !text.trim()) {
+    showToast('当前内容为空', 'info', '没有可以存为星标的文本');
+    return;
+  }
+  try {
+    const isLink = /^https?:\/\/\S+$/i.test(text.trim());
+    await callHost('clipboard.write', {
+      action: 'insert',
+      kind: isLink ? 'link' : 'text',
+      content: text,
+      pinned: true,
+      fromClipboard: false,
+    });
+    showToast('已存入剪贴板历史', 'success', '已星标置顶，可在剪贴板历史卡片中找到');
+  } catch (err) {
+    showToast('存星标失败', 'error', err?.message || '未知错误');
+  }
+}
+
+async function openRecentHistoryMenu(anchorEl) {
+  try {
+    const entries = await fetchRecentTextClips(true);
+    const topItems = entries.slice(0, 6);
+    if (topItems.length === 0) {
+      showToast('暂无文本历史', 'info', '复制一些文本后再来看看');
+      return;
+    }
+    const rect = anchorEl.getBoundingClientRect();
+    const actions = topItems.map((entry, idx) => {
+      const compact = entry.content.replace(/\s+/g, ' ').trim();
+      const preview = compact.length > 36 ? `${compact.slice(0, 36)}…` : compact;
+      return {
+        id: `pick:${idx}`,
+        label: `${entry.pinned ? '★ ' : ''}${preview || '(空白)'}`,
+        icon: entry.kind === 'link' ? 'link' : 'copy',
+        primary: idx === 0,
+      };
+    });
+    const res = await callHost('ui.contextMenu', {
+      title: '最近剪贴板历史',
+      subtitle: '选择一条文本载入工具箱',
+      badge: `${topItems.length} 条`,
+      iconKind: 'clipboard',
+      x: Math.round(rect.left),
+      y: Math.round(rect.bottom + 4),
+      actions,
+    });
+    if (!res || typeof res.actionId !== 'string' || !res.actionId.startsWith('pick:')) {
+      return;
+    }
+    const idx = Number(res.actionId.slice(5));
+    const chosen = topItems[idx];
+    if (chosen) {
+      state.lastClipboardText = chosen.content;
+      hideClipNotice();
+      setTextWithHistory(chosen.content, els.editor.value.length > 0);
+      showToast('已载入所选历史记录');
+    }
+  } catch (err) {
+    showToast('打开历史菜单失败', 'error', err?.message || '未知错误');
+  }
+}
+
+async function openEditorContextMenu(event) {
+  event.preventDefault();
+  const hasText = Boolean(els.editor.value);
+  const info = state.lastInspection || inspectText(els.editor.value);
+  const actions = [];
+
+  if (info.suggestions.length > 0) {
+    const first = info.suggestions[0];
+    actions.push({
+      id: `tool:${first.toolId}`,
+      label: `智能执行：${first.label}`,
+      icon: 'check-square',
+      primary: true,
+    });
+  }
+  actions.push({ id: 'read', label: '读取最新剪贴板', icon: 'refresh' });
+  if (hasText) {
+    actions.push({ id: 'copy', label: '复制当前文本回剪贴板', icon: 'copy' });
+    actions.push({ id: 'pin', label: '存为剪贴板星标历史', icon: 'star' });
+    actions.push({ id: 'clear', label: '清空编辑区', icon: 'trash', danger: true });
+  }
+
+  try {
+    const res = await callHost('ui.contextMenu', {
+      title: '开发者瑞士军刀',
+      subtitle: info.label !== '就绪' ? `当前识别：${info.label}` : '编辑区快捷操作',
+      badge: hasText ? `${info.charCount}字` : undefined,
+      iconKind: 'clipboard',
+      x: Math.round(event.clientX),
+      y: Math.round(event.clientY),
+      actions,
+    });
+    if (!res || !res.actionId) return;
+    if (res.actionId.startsWith('tool:')) {
+      void executeToolById(res.actionId.slice(5));
+    } else if (res.actionId === 'read') {
+      void readClipboard({ silentIfUnchanged: false, protectUnsaved: false, syncFirst: true });
+    } else if (res.actionId === 'copy') {
+      void writeClipboard(els.editor.value, '已复制到剪贴板');
+    } else if (res.actionId === 'pin') {
+      void pinCurrentToHistory();
+    } else if (res.actionId === 'clear') {
+      setTextWithHistory('', true);
+      showToast('已清空');
+    }
+  } catch {
+    // 宿主菜单不可用时静默忽略
+  }
+}
+
+// =========================
+// 工具执行与渲染
+// =========================
+async function executeToolById(toolId, triggerEl) {
+  if (state.runningTool) return;
+  const tool = findToolById(toolId);
+  if (!tool) {
+    showToast('未知工具', 'error', toolId);
+    return;
+  }
+  const input = els.editor.value;
+  if (!tool.allowEmpty && !input.trim()) {
+    flashElement(triggerEl, false);
+    showToast('编辑区为空', 'info', '请先「读取」剪贴板，或直接粘贴/输入文本');
+    return;
+  }
+
+  state.runningTool = true;
+  if (triggerEl) triggerEl.disabled = true;
+  try {
+    const { result, label } = await runToolById(toolId, input, getTransformOptions());
+    setTextWithHistory(result, true);
+    flashElement(triggerEl, true);
+    if (state.autoCopy) {
+      await writeClipboard(result, `${label} · 已复制`);
+    } else {
+      showToast(label);
+    }
+  } catch (err) {
+    flashElement(triggerEl, false);
+    showToast(`${tool.title}失败`, 'error', err?.message || '输入格式无效');
+  } finally {
+    state.runningTool = false;
+    if (triggerEl) triggerEl.disabled = false;
+  }
+}
+
+function renderTabs() {
+  els.catTabs.innerHTML = '';
+  for (const cat of TOOL_CATEGORIES) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `cat-tab${cat.id === state.activeCat ? ' active' : ''}`;
+    btn.setAttribute('data-cat', cat.id);
+    btn.setAttribute('role', 'tab');
+    btn.setAttribute('aria-selected', String(cat.id === state.activeCat));
+    btn.textContent = cat.label;
+    els.catTabs.appendChild(btn);
+  }
+}
+
+function renderTools() {
+  const query = state.searchQuery.trim().toLowerCase();
+  const isSearching = state.searchOpen && query.length > 0;
+  els.catTabs.classList.toggle('hidden', isSearching);
+
+  let tools;
+  if (isSearching) {
+    tools = getAllTools().filter((t) => {
+      const hay = `${t.title} ${t.desc} ${t.keywords || ''} ${t.categoryLabel || ''}`.toLowerCase();
+      return hay.includes(query);
+    });
+  } else {
+    tools = TOOL_CATALOG[state.activeCat] || [];
+  }
+
+  els.toolGrid.innerHTML = '';
+  if (tools.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'tool-empty';
+    empty.textContent = '未找到匹配工具，换个关键词试试';
+    els.toolGrid.appendChild(empty);
+    return;
+  }
+
+  for (const tool of tools) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `tool-btn${!isSearching && tool.span2 ? ' span-2' : ''}`;
+    btn.title = `${tool.title} — ${tool.desc}`;
+
+    const head = document.createElement('div');
+    head.className = 'tool-head';
+
+    const titleEl = document.createElement('span');
+    titleEl.className = 'tool-title';
+    titleEl.textContent = tool.title;
+    head.appendChild(titleEl);
+
+    if (isSearching && tool.categoryLabel) {
+      const badge = document.createElement('span');
+      badge.className = 'tool-cat-badge';
+      badge.textContent = tool.categoryLabel;
+      head.appendChild(badge);
+    }
+
+    const descEl = document.createElement('span');
+    descEl.className = 'tool-desc';
+    descEl.textContent = tool.desc;
+
+    btn.appendChild(head);
+    btn.appendChild(descEl);
+    btn.addEventListener('click', () => {
+      void executeToolById(tool.id, btn);
+    });
+    els.toolGrid.appendChild(btn);
+  }
+}
+
+function setSearchOpen(open) {
+  state.searchOpen = Boolean(open);
+  els.searchWrap.classList.toggle('hidden', !state.searchOpen);
+  els.searchToggleBtn.classList.toggle('active', state.searchOpen);
+  els.searchToggleBtn.setAttribute('aria-pressed', String(state.searchOpen));
+  if (state.searchOpen) {
+    els.toolSearchInput.focus();
+    els.toolSearchInput.select();
+  } else {
+    state.searchQuery = '';
+    els.toolSearchInput.value = '';
+    els.searchClearBtn.classList.add('hidden');
+  }
+  renderTools();
+}
+
+// =========================
+// 事件绑定与快捷键
+// =========================
+els.catTabs.addEventListener('click', (ev) => {
+  const tab = ev.target.closest('[data-cat]');
+  if (!tab) return;
+  const cat = tab.getAttribute('data-cat');
+  if (!cat || cat === state.activeCat) return;
+  state.activeCat = cat;
+  persistPrefs({ _toolkitActiveCat: cat });
+  renderTabs();
+  renderTools();
+});
+
+els.editor.addEventListener('input', () => {
+  updateInspector();
+  clearTimeout(state.editSnapshotTimer);
+  state.editSnapshotTimer = setTimeout(() => {
+    flushPendingEditSnapshot();
+  }, EDIT_SNAPSHOT_DEBOUNCE_MS);
+});
+
+els.editor.addEventListener('contextmenu', (event) => {
+  void openEditorContextMenu(event);
+});
+
+els.readBtn.addEventListener('click', () => {
+  void readClipboard({ silentIfUnchanged: false, protectUnsaved: false, syncFirst: true });
+});
+
+els.historyBtn.addEventListener('click', () => {
+  void openRecentHistoryMenu(els.historyBtn);
+});
+
+els.clearBtn.addEventListener('click', () => {
+  if (!els.editor.value) return;
+  setTextWithHistory('', true);
+  showToast('已清空');
+});
+
+els.searchToggleBtn.addEventListener('click', () => {
+  setSearchOpen(!state.searchOpen);
+});
+
+els.toolSearchInput.addEventListener('input', (event) => {
+  state.searchQuery = event.target.value;
+  els.searchClearBtn.classList.toggle('hidden', !state.searchQuery);
+  renderTools();
+});
+
+els.searchClearBtn.addEventListener('click', () => {
+  state.searchQuery = '';
+  els.toolSearchInput.value = '';
+  els.searchClearBtn.classList.add('hidden');
+  els.toolSearchInput.focus();
+  renderTools();
+});
+
+els.autoCopyBtn.addEventListener('click', () => {
+  state.autoCopy = !state.autoCopy;
+  state.autoCopyUserOverridden = true;
+  syncAutoCopyButton();
+  persistPrefs({ _toolkitAutoCopy: state.autoCopy });
+  showToast(state.autoCopy ? '已开启：转换后自动复制' : '已关闭自动复制');
+});
+
+els.clipNoticeLoadBtn.addEventListener('click', () => {
+  if (typeof state.pendingClipboardText !== 'string') {
+    hideClipNotice();
+    return;
+  }
+  const next = state.pendingClipboardText;
+  state.lastClipboardText = next;
+  hideClipNotice();
+  setTextWithHistory(next, els.editor.value.length > 0);
+  showToast('已载入最新剪贴板');
+});
+
+els.clipNoticeDismissBtn.addEventListener('click', () => {
+  if (typeof state.pendingClipboardText === 'string') {
+    state.lastClipboardText = state.pendingClipboardText;
+  }
+  hideClipNotice();
+});
+
+els.undoBtn.addEventListener('click', performUndo);
+els.toast.addEventListener('click', hideToast);
+els.redoBtn.addEventListener('click', performRedo);
+els.pinHistoryBtn.addEventListener('click', () => {
+  void pinCurrentToHistory();
+});
+els.copyBtn.addEventListener('click', () => {
+  void writeClipboard(els.editor.value, '已复制到剪贴板');
+});
+
+window.addEventListener('keydown', (event) => {
+  const mod = event.ctrlKey || event.metaKey;
+  if (mod && event.key.toLowerCase() === 'k') {
+    event.preventDefault();
+    setSearchOpen(!state.searchOpen);
+    return;
+  }
+  if (mod && event.shiftKey && event.key.toLowerCase() === 'c') {
+    event.preventDefault();
+    void writeClipboard(els.editor.value, '已复制到剪贴板');
+    return;
+  }
+  if (mod && event.shiftKey && event.key.toLowerCase() === 'r') {
+    event.preventDefault();
+    void readClipboard({ silentIfUnchanged: false, protectUnsaved: false, syncFirst: true });
+    return;
+  }
+  // 焦点不在输入框/文本域时，支持 Ctrl+Z / Ctrl+Y 操控转换历史栈
+  if (document.activeElement !== els.editor && document.activeElement !== els.toolSearchInput) {
+    if (mod && !event.shiftKey && event.key.toLowerCase() === 'z') {
+      event.preventDefault();
+      performUndo();
+      return;
+    }
+    if (mod && (event.key.toLowerCase() === 'y' || (event.shiftKey && event.key.toLowerCase() === 'z'))) {
+      event.preventDefault();
+      performRedo();
+      return;
+    }
+  }
+  if (event.key === 'Escape' && state.searchOpen) {
+    event.preventDefault();
+    setSearchOpen(false);
+  }
+});
+
+// =========================
+// 宿主上下文、实时事件与消息总线响应
+// =========================
+function maybeAutoReadOnWake(syncFirst) {
+  if (!state.autoReadOnFocus || document.hidden) return;
+  const now = Date.now();
+  if (now - state.lastFocusReadAt < 500) return;
+  state.lastFocusReadAt = now;
+  void readClipboard({ silentIfUnchanged: true, protectUnsaved: true, syncFirst });
+}
+
+onHostContext((ctx) => {
+  if (ctx.mode === 'desktop' || ctx.mode === 'drawer') {
+    state.mode = ctx.mode;
+    document.body.dataset.mode = ctx.mode;
+  }
+  const cfg = ctx.config || {};
+  if (typeof cfg.autoReadOnFocus === 'boolean') {
+    state.autoReadOnFocus = cfg.autoReadOnFocus;
+  }
+  if (typeof cfg.liveClipboardSync === 'boolean') {
+    state.liveClipboardSync = cfg.liveClipboardSync;
+  }
+  if (typeof cfg.jsonIndent === 'string' && ['2', '4', 'tab'].includes(cfg.jsonIndent)) {
+    state.jsonIndent = cfg.jsonIndent;
+  }
+  if (typeof cfg.timezoneMode === 'string' && ['beijing', 'local', 'utc'].includes(cfg.timezoneMode)) {
+    state.timezoneMode = cfg.timezoneMode;
+  }
+
+  if (typeof cfg._toolkitAutoCopy === 'boolean' && !state.autoCopyUserOverridden) {
+    state.autoCopy = cfg._toolkitAutoCopy;
+  } else if (typeof cfg.autoCopyAfterTransform === 'boolean' && !state.autoCopyUserOverridden) {
+    state.autoCopy = cfg.autoCopyAfterTransform;
+  }
+  syncAutoCopyButton();
+
+  if (
+    typeof cfg._toolkitActiveCat === 'string' &&
+    TOOL_CATALOG[cfg._toolkitActiveCat] &&
+    !state.initialized
+  ) {
+    state.activeCat = cfg._toolkitActiveCat;
+    renderTabs();
+    renderTools();
+  }
+
+  if (!state.initialized) {
+    state.initialized = true;
+    if (state.autoReadOnFocus) {
+      void readClipboard({ silentIfUnchanged: true, protectUnsaved: false, syncFirst: true });
+    }
+  }
+});
+
+onHostEvent((eventName) => {
+  if (eventName === 'clipboard.updated') {
+    if (!state.liveClipboardSync || document.hidden) return;
+    void readClipboard({ silentIfUnchanged: true, protectUnsaved: true, syncFirst: false });
+    return;
+  }
+  if (eventName === 'drawer.shown' || eventName === 'window.focus') {
+    maybeAutoReadOnWake(true);
+  }
+});
+
+onBusCall((call) => {
+  const replyOk = (data) =>
+    callHost('bus.reply', { id: call.id, ok: true, data }).catch(() => {});
+  const replyErr = (code, message) =>
+    callHost('bus.reply', { id: call.id, ok: false, error: { code, message } }).catch(() => {});
+
+  const params = call.params && typeof call.params === 'object' ? call.params : {};
+
+  if (call.action === 'clipboard_toolkit.inspect') {
+    const targetText = typeof params.text === 'string' ? params.text : els.editor.value;
+    replyOk(inspectText(targetText));
+    return;
+  }
+
+  if (call.action === 'clipboard_toolkit.get_text') {
+    const text = els.editor.value;
+    replyOk({ text, inspect: inspectText(text) });
+    return;
+  }
+
+  if (call.action === 'clipboard_toolkit.set_text') {
+    if (typeof params.text !== 'string') {
+      replyErr('invalid_params', '缺少字符串参数 text');
+      return;
+    }
+    setTextWithHistory(params.text, true);
+    if (params.copyToClipboard) {
+      void writeClipboard(params.text, '总线已写入并复制').then(() => {
+        replyOk({ ok: true, length: params.text.length, copied: true });
       });
+    } else {
+      showToast('已接收外部写入文本');
+      replyOk({ ok: true, length: params.text.length, copied: false });
+    }
+    return;
+  }
 
-      // 初始渲染
-      renderTools();
-      updateStats();
-      updateUndoButton();
-    })();
+  if (call.action === 'clipboard_toolkit.transform') {
+    const toolId = typeof params.toolId === 'string' ? params.toolId : '';
+    const input = typeof params.text === 'string' ? params.text : els.editor.value;
+    const applyToEditor = params.applyToEditor !== false;
+    const copyToClipboard = Boolean(params.copyToClipboard);
+
+    void runToolById(toolId, input, getTransformOptions())
+      .then(async ({ result, label }) => {
+        if (applyToEditor) {
+          setTextWithHistory(result, true);
+        }
+        let copied = false;
+        if (copyToClipboard) {
+          copied = await writeClipboard(result, `${label} · 已复制`);
+        } else if (applyToEditor) {
+          showToast(label);
+        }
+        replyOk({ toolId, result, label, copied });
+      })
+      .catch((err) => {
+        replyErr('handler_error', err?.message || '文本转换失败');
+      });
+    return;
+  }
+
+  replyErr('not_found', `未支持的动作: ${call.action}`);
+});
+
+window.addEventListener('focus', () => maybeAutoReadOnWake(true));
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    maybeAutoReadOnWake(true);
+  }
+});
+
+// 初始渲染
+renderTabs();
+renderTools();
+syncAutoCopyButton();
+updateInspector();
+updateUndoRedoButtons();
+
+})();
   </script>
 </body>
 </html>

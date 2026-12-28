@@ -1,0 +1,20 @@
+{
+  "name": "@deckpane/clipboard-toolkit",
+  "version": "2.0.0",
+  "type": "module",
+  "description": "Developer Swiss Army Knife for Deck Pane: JSON, Base64/URL/Unicode/JWT, timestamp, naming, text cleanup, hashing and generators.",
+  "license": "MIT",
+  "author": "Deck Pane",
+  "scripts": {
+    "dev": "node build.mjs --watch",
+    "build": "node build.mjs",
+    "test": "node --test test/transforms.test.mjs",
+    "prepublishOnly": "npm run build"
+  },
+  "files": [
+    "manifest.json",
+    "icon.png",
+    "DETAIL.md",
+    "dist/index.html"
+  ]
+}
