@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "generatedAt": "2026-12-28T07:58:26.892Z",
+  "generatedAt": "2026-12-30T10:41:11.613Z",
   "generator": "deck-pane-plugins",
   "tags": [
     {
@@ -392,8 +392,21 @@
       },
       "hasBusContract": true,
       "hostRequires": ">=2.2.0",
-      "defaultVersion": "2.0.0",
+      "defaultVersion": "2.0.1",
       "versions": [
+        {
+          "version": "2.0.1",
+          "publishedAt": "2026-12-29T06:59:08.396Z",
+          "integrity": "sha512-Vls1pDz+hMLYcIp6t5NLZSu1NIVBCWBDs27Z1tl5Ce3UV+6Tv1dQr4W8/ea2EVxaVky8W+jK49AoCoRqqa9umA==",
+          "tarball": "https://registry.npmjs.org/@deckpane/plugin-clipboard/-/plugin-clipboard-2.0.1.tgz",
+          "deprecated": false,
+          "permissions": [
+            "clipboard.read",
+            "clipboard.write",
+            "url.open"
+          ],
+          "pluginId": "builtin.clipboard"
+        },
         {
           "version": "2.0.0",
           "publishedAt": "2026-12-22T09:30:26.667Z",
