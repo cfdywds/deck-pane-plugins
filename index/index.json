@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "generatedAt": "2026-12-30T10:41:11.613Z",
+  "generatedAt": "2027-01-01T10:59:26.968Z",
   "generator": "deck-pane-plugins",
   "tags": [
     {
@@ -144,8 +144,20 @@
       },
       "hasBusContract": true,
       "hostRequires": ">=2.2.0",
-      "defaultVersion": "1.0.0",
+      "defaultVersion": "1.0.1",
       "versions": [
+        {
+          "version": "1.0.1",
+          "publishedAt": "2026-12-31T03:27:10.443Z",
+          "integrity": "sha512-RQJ6soNnmpM4JoX2VDwEXTafOJBTjBnFql8CYBwdcEppHmzDXQU5vRHvLGmx7iY0644w91blHxvEok7p5U6hQA==",
+          "tarball": "https://registry.npmjs.org/@deckpane/clipboard-toolkit/-/clipboard-toolkit-1.0.1.tgz",
+          "deprecated": false,
+          "permissions": [
+            "clipboard.read",
+            "clipboard.write"
+          ],
+          "pluginId": "custom.clipboard-toolkit"
+        },
         {
           "version": "1.0.0",
           "publishedAt": "2026-12-28T07:51:03.259Z",
@@ -207,8 +219,32 @@
       },
       "hasBusContract": true,
       "hostRequires": ">=2.0.0",
-      "defaultVersion": "0.2.0",
+      "defaultVersion": "0.2.2",
       "versions": [
+        {
+          "version": "0.2.2",
+          "publishedAt": "2026-12-31T03:59:40.387Z",
+          "integrity": "sha512-dwcSmeiXj3i1pJoXKTHgvKJ0pIqNaXyla39C4XAaFhXyszYREq+fcWCa7gDdsynHQsL0xx04YNeHmDIVtWfvMQ==",
+          "tarball": "https://registry.npmjs.org/@deckpane/demo-card/-/demo-card-0.2.2.tgz",
+          "deprecated": false,
+          "permissions": [
+            "bus.publish",
+            "bus.subscribe"
+          ],
+          "pluginId": "custom.demo_card"
+        },
+        {
+          "version": "0.2.1",
+          "publishedAt": "2026-12-31T03:29:32.569Z",
+          "integrity": "sha512-gBdrrnCQR1ETCIClYuCm4mEvmz2jFRy6O/2vSfWOVU9VEpzV8qvPvx/qjYA74PXMGn1XvrXzp217Rf/9PsnOLA==",
+          "tarball": "https://registry.npmjs.org/@deckpane/demo-card/-/demo-card-0.2.1.tgz",
+          "deprecated": false,
+          "permissions": [
+            "bus.publish",
+            "bus.subscribe"
+          ],
+          "pluginId": "custom.demo_card"
+        },
         {
           "version": "0.2.0",
           "publishedAt": "2026-12-21T08:03:49.341Z",
@@ -265,8 +301,17 @@
       },
       "hasBusContract": false,
       "hostRequires": "*",
-      "defaultVersion": "1.0.0",
+      "defaultVersion": "1.0.1",
       "versions": [
+        {
+          "version": "1.0.1",
+          "publishedAt": "2026-12-31T03:31:04.347Z",
+          "integrity": "sha512-KA8pITY+vuWITlV+qCi5bYS6mVKzlDNp6UU39QmR8oRM2mYNGxtJuxxFHOXS48g1pHF/4Gn7B+t1o8SpoV96Yg==",
+          "tarball": "https://registry.npmjs.org/@deckpane/orb-radial/-/orb-radial-1.0.1.tgz",
+          "deprecated": false,
+          "permissions": [],
+          "pluginId": "deckpane.orb-radial"
+        },
         {
           "version": "1.0.0",
           "publishedAt": "2026-12-11T15:29:07.920Z",
@@ -328,8 +373,32 @@
       },
       "hasBusContract": true,
       "hostRequires": ">=2.0.0",
-      "defaultVersion": "1.1.0",
+      "defaultVersion": "1.1.2",
       "versions": [
+        {
+          "version": "1.1.2",
+          "publishedAt": "2026-12-31T04:03:23.603Z",
+          "integrity": "sha512-Gb4S/M6o9Zel717qX9TYEnIDSyyzwgYFNXepbrkbf5n/VTakOKO0bV8G2L6sBrkGk7omNI2E9umnGttUEh5P6A==",
+          "tarball": "https://registry.npmjs.org/@deckpane/pixel-buddy/-/pixel-buddy-1.1.2.tgz",
+          "deprecated": false,
+          "permissions": [
+            "bus.publish",
+            "system.stats"
+          ],
+          "pluginId": "custom.pixel-buddy"
+        },
+        {
+          "version": "1.1.1",
+          "publishedAt": "2026-12-30T11:55:13.598Z",
+          "integrity": "sha512-v3rkIdzCRTadQLgNPC3fqRXlHlSLR+WQG8OvTFfb3JZtxcsLAmUDmET9AhIeld2tRB0z26SeHpChEUEl0Gsdow==",
+          "tarball": "https://registry.npmjs.org/@deckpane/pixel-buddy/-/pixel-buddy-1.1.1.tgz",
+          "deprecated": false,
+          "permissions": [
+            "bus.publish",
+            "system.stats"
+          ],
+          "pluginId": "custom.pixel-buddy"
+        },
         {
           "version": "1.1.0",
           "publishedAt": "2026-12-21T08:04:50.010Z",
@@ -392,8 +461,34 @@
       },
       "hasBusContract": true,
       "hostRequires": ">=2.2.0",
-      "defaultVersion": "2.0.1",
+      "defaultVersion": "2.0.3",
       "versions": [
+        {
+          "version": "2.0.3",
+          "publishedAt": "2026-12-31T03:56:07.739Z",
+          "integrity": "sha512-BCk91Xtk+zOphUbEc74rSPU8WcUb6Rr54n962au+caHaGU9msvgPIXW5Q5bovIcTVYE70ty1iC+BRQDlHMfPLA==",
+          "tarball": "https://registry.npmjs.org/@deckpane/plugin-clipboard/-/plugin-clipboard-2.0.3.tgz",
+          "deprecated": false,
+          "permissions": [
+            "clipboard.read",
+            "clipboard.write",
+            "url.open"
+          ],
+          "pluginId": "builtin.clipboard"
+        },
+        {
+          "version": "2.0.2",
+          "publishedAt": "2026-12-30T11:53:32.610Z",
+          "integrity": "sha512-gB+tIByMFhcxNGZDZaEcGFal0g2oJTOM/TisSRaG4lT7GMsUwGVMamP4o8hgNC+hrCsZEzcdSVVF5uyovuVbrA==",
+          "tarball": "https://registry.npmjs.org/@deckpane/plugin-clipboard/-/plugin-clipboard-2.0.2.tgz",
+          "deprecated": false,
+          "permissions": [
+            "clipboard.read",
+            "clipboard.write",
+            "url.open"
+          ],
+          "pluginId": "builtin.clipboard"
+        },
         {
           "version": "2.0.1",
           "publishedAt": "2026-12-29T06:59:08.396Z",
@@ -412,13 +507,7 @@
           "publishedAt": "2026-12-22T09:30:26.667Z",
           "integrity": "sha512-naO+CIAAnisEkmgdtJfJL99SHB6OoupeUO3pMPap/4ViDBIcXxbP//NJINbZbqvU8sXlkIFKTTHGevpEvcGyXw==",
           "tarball": "https://registry.npmjs.org/@deckpane/plugin-clipboard/-/plugin-clipboard-2.0.0.tgz",
-          "deprecated": false,
-          "permissions": [
-            "clipboard.read",
-            "clipboard.write",
-            "url.open"
-          ],
-          "pluginId": "builtin.clipboard"
+          "deprecated": false
         }
       ],
       "yanked": false
@@ -468,8 +557,19 @@
       },
       "hasBusContract": true,
       "hostRequires": ">=2.0.0",
-      "defaultVersion": "1.1.0",
+      "defaultVersion": "1.1.1",
       "versions": [
+        {
+          "version": "1.1.1",
+          "publishedAt": "2026-12-31T03:57:29.645Z",
+          "integrity": "sha512-CXgp7WsZ9lmp9rAtYlN7D187B2UlUnmkyIp8I3OWx0sSOCdVl4R9oPxtKddOJaAq98Q69zIokRX3I9rswkBTtA==",
+          "tarball": "https://registry.npmjs.org/@deckpane/plugin-commands/-/plugin-commands-1.1.1.tgz",
+          "deprecated": false,
+          "permissions": [
+            "shell.launch"
+          ],
+          "pluginId": "builtin.commands"
+        },
         {
           "version": "1.1.0",
           "publishedAt": "2026-12-21T08:00:46.397Z",
@@ -530,8 +630,19 @@
       },
       "hasBusContract": true,
       "hostRequires": ">=2.0.0",
-      "defaultVersion": "1.1.0",
+      "defaultVersion": "1.1.1",
       "versions": [
+        {
+          "version": "1.1.1",
+          "publishedAt": "2026-12-31T04:01:11.953Z",
+          "integrity": "sha512-J51U+yDrren7WXm0J/4pqMvWkAMCSmKGMp+B5asqyupgEZHDjW1KWN6R+bhK0f0G3BIATBy9Mn2MnzKBt7bFFg==",
+          "tarball": "https://registry.npmjs.org/@deckpane/plugin-monitor-pomodoro/-/plugin-monitor-pomodoro-1.1.1.tgz",
+          "deprecated": false,
+          "permissions": [
+            "system.stats"
+          ],
+          "pluginId": "builtin.monitor-pomodoro"
+        },
         {
           "version": "1.1.0",
           "publishedAt": "2026-12-21T08:03:00.336Z",
@@ -589,8 +700,17 @@
       },
       "hasBusContract": false,
       "hostRequires": "*",
-      "defaultVersion": "1.0.1",
+      "defaultVersion": "1.0.2",
       "versions": [
+        {
+          "version": "1.0.2",
+          "publishedAt": "2026-12-31T04:04:55.141Z",
+          "integrity": "sha512-xLmHOWL/VJMulo8XOqhLPdoo5hZe9zJF/gEVa24mhPFxxJsqMgYWJYGqofOOBS6wO/0PhfLrJtXFATn8tYE6Cw==",
+          "tarball": "https://registry.npmjs.org/@deckpane/themes-atelier/-/themes-atelier-1.0.2.tgz",
+          "deprecated": false,
+          "permissions": [],
+          "pluginId": "custom.atelier-themes"
+        },
         {
           "version": "1.0.1",
           "publishedAt": "2026-12-11T03:40:43.075Z",
